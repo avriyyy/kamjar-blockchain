@@ -390,4 +390,17 @@ Security group harus mengizinkan TCP pada port host yang dipilih siswa.
 Di Web UI, isi alamat API dengan http://IP_PUBLIK_VM:PORT_HOST_WEB_UI lalu Submit.
 vm1
 http://IP_PUBLIK_VM1:PORT_HOST_WEB_UI/webui
-*[... tidak terbaca di video...]*
+http://IP_PUBLIK_VM1:PORT_HOST_EXPLORER/
+http://IP_PUBLIK_VM1:PORT_HOST_GRAFANA/
+http://IP_PUBLIK_VM1:PORT_HOST_PROMETHEUS/
+Grafana: admin / admin
+
+vm2
+http://IP_PUBLIK_VM2:PORT_HOST_WEB_UI/webui
+
+vm3
+http://IP_PUBLIK_VM3:PORT_HOST_WEB_UI/webui
+
+Explorer, Grafana, dan Prometheus hanya ada di vm1.
+Web UI IPFS ada di vm1, vm2, dan vm3. Tiap halaman Peers menampilkan dua peer.
+Kumpulkan enam screenshot: Web UI tiga VM, Explorer, Grafana, dan Prometheus.
