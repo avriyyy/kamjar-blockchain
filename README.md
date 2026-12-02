@@ -2,21 +2,16 @@
 
 Transkrip file perintah dari 4 video tutorial Pertemuan 14 (Hyperledger Fabric 3.1.5).
 
-```bash
-ip vm1: 3.215.175.214
-ip vm2: 3.226.236.96
-ip vm3: 13.220.46.38
-```
+IP sudah disesuaikan dengan VM/VPS: VM1 43.173.29.141, VM2 43.134.86.180, VM3 43.173.53.194.
 
 ```bash
-ip privat vm1: 172.31.1.89
-ip privat vm2: 172.31.2.2
-ip privat vm3: 172.31.10.106
+ip vm1: 43.173.29.141
+ip vm2: 43.134.86.180
+ip vm3: 43.173.53.194
 ```
 
 Tiap bagian menyebut VM tempat perintah dijalankan.
-IP publik dan IP privat di atas adalah alamat demo.
-Mahasiswa memakai IP privat VM mereka sendiri, dengan pola perintah yang sama.
+IP di atas adalah IP VM/VPS yang dipakai.
 
 ---
 
@@ -98,9 +93,9 @@ python3 - <<'PY'
 import os
 root = "/home/ubuntu/fab/blockchain"
 repls = {
-    ("GANTI_DENGAN_IP_VM1", "172.31.1.89"),
-    ("GANTI_DENGAN_IP_VM2", "172.31.2.2"),
-    ("GANTI_DENGAN_IP_VM3", "172.31.10.106"),
+    ("GANTI_DENGAN_IP_VM1", "43.173.29.141"),
+    ("GANTI_DENGAN_IP_VM2", "43.134.86.180"),
+    ("GANTI_DENGAN_IP_VM3", "43.173.53.194"),
 ]
 exts = {".yaml", ".yml", ".json", ".env", ".ejs"}
 skip = {"secrets", "tugas-siswa", "node_modules"}
@@ -132,12 +127,12 @@ Berkas yang disalin harus sudah berisi IP privat.
 
 vm1
 ```bash
-docker swarm init --advertise-addr 172.31.1.89 --default-addr-pool 192.168.224.0/19 --default-addr-pool-mask-length 24 && docker swarm join-token -q worker
+docker swarm init --advertise-addr 43.173.29.141 --default-addr-pool 192.168.224.0/19 --default-addr-pool-mask-length 24 && docker swarm join-token -q worker
 ```
 
 vm2 dan vm3: TOKEN adalah keluaran perintah join-token di vm1.
 ```bash
-docker swarm join --token SWMTKN-1-2khrnlsv1xhvj9dt6cu35w6agvtsathe2o20bq19d63jhmzv926-6tz2sy23405x8fpu3k9a6az6 172.31.1.89:2377
+docker swarm join --token SWMTKN-1-2khrnlsv1xhvj9dt6cu35w6agvtsathe2o20bq19d63jhmzv926-6tz2sy23405x8fpu3k9a6az6 43.173.29.141:2377
 ```
 
 vm1
@@ -176,7 +171,7 @@ mkdir -p /home/ubuntu/fab
 
 vm1. Pertanyaan yes/no dijawab yes.
 ```bash
-rsync -a /home/ubuntu/fab/blockchain/ ubuntu@172.31.2.2:/home/ubuntu/fab/blockchain/ && rsync -a /home/ubuntu/fab/blockchain/ ubuntu@172.31.10.106:/home/ubuntu/fab/blockchain/
+rsync -a /home/ubuntu/fab/blockchain/ ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/ && rsync -a /home/ubuntu/fab/blockchain/ ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/
 ```
 
 ### 11. Nyalakan CouchDB, CA, dan IPFS. Peer dan orderer dimatikan
@@ -209,22 +204,22 @@ docker exec ipfs ipfs id --format='<id>'
 12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz, 12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2, dan 12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW di bawah adalah hasil perintah itu.
 vm1
 ```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/172.31.1.89/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/172.31.2.2/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker exec ipfs ipfs bootstrap add /ip4/172.31.10.106/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker restart ipfs
+docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.29.141/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker restart ipfs
 ```
 
 vm2
 ```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/172.31.2.2/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/172.31.1.89/tcp/4001/p2p/12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz && docker exec ipfs ipfs bootstrap add /ip4/172.31.10.106/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker restart ipfs
+docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.134.86.180/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker restart ipfs
 ```
 
 vm3
 ```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/172.31.10.106/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/172.31.1.89/tcp/4001/p2p/12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz && docker exec ipfs ipfs bootstrap add /ip4/172.31.2.2/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker restart ipfs
+docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.53.194/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker restart ipfs
 ```
 
 vm1, setelah API IPFS menjawab lagi
 ```bash
-docker exec ipfs ipfs swarm connect /ip4/172.31.2.2/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker exec ipfs ipfs swarm connect /ip4/172.31.10.106/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker exec ipfs ipfs swarm peers
+docker exec ipfs ipfs swarm connect /ip4/43.134.86.180/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker exec ipfs ipfs swarm connect /ip4/43.173.53.194/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker exec ipfs ipfs swarm peers
 ```
 
 Bukti pertemuan 1: tiap node memuat dua peer.
@@ -242,9 +237,9 @@ vm3: 3 CouchDB, 2 CA, 1 IPFS. Peer dan orderer mati.
 ```bash
 sudo tee -a /etc/hosts >/dev/null <<'EOF'
 # BEGIN FABRIC HOSTS
-172.31.1.89 peer1.orga.com peer2.orga.com peer3.orga.com ca.orga.com
-172.31.2.2 peer1.orgb.com peer2.orgb.com peer3.orgb.com ca.orgb.com
-172.31.10.106 peer1.orgc.com peer2.orgc.com peer3.orgc.com ca.orgc.com orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com ca.orgorderer.com
+43.173.29.141 peer1.orga.com peer2.orga.com peer3.orga.com ca.orga.com
+43.134.86.180 peer1.orgb.com peer2.orgb.com peer3.orgb.com ca.orgb.com
+43.173.53.194 peer1.orgc.com peer2.orgc.com peer3.orgc.com ca.orgc.com orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com ca.orgorderer.com
 # END FABRIC HOSTS
 EOF
 getent hosts peer1.orga.com orderer1.orgorderer.com ca.orgb.com
@@ -254,17 +249,17 @@ getent hosts peer1.orga.com orderer1.orgorderer.com ca.orgb.com
 
 vm1
 ```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm1.sh 172.31.1.89 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orga.com/peers/peer1.orga.com/tls/server.crt
+sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm1.sh 43.173.29.141 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orga.com/peers/peer1.orga.com/tls/server.crt
 ```
 
 vm2
 ```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm2.sh 172.31.2.2 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/peers/peer1.orgb.com/tls/server.crt
+sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm2.sh 43.134.86.180 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/peers/peer1.orgb.com/tls/server.crt
 ```
 
 vm3
 ```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm3.sh 172.31.10.106 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
+sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm3.sh 43.173.53.194 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
 ```
 
 vm2 dan vm3. CA menulis berkas sebagai root. Kembalikan pemiliknya ke ubuntu.
@@ -274,7 +269,7 @@ sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto
 
 vm1. Tarik sertifikat orgb dari vm2, serta orgc dan orgorderer dari vm3.
 ```bash
-mkdir -p /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations && rsync -a ubuntu@172.31.2.2:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/ && rsync -a ubuntu@172.31.10.106:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgc.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgc.com/ && rsync -a ubuntu@172.31.10.106:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/
+mkdir -p /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations && rsync -a ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/ && rsync -a ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgc.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgc.com/ && rsync -a ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/
 ```
 
 ### 3 dan 4. Blok channel dan koleksi privat. vm1
@@ -286,18 +281,18 @@ cd /home/ubuntu/fab/blockchain/artifacts/channel && dos2unix create-artifacts.sh
 
 vm1. Salin crypto-config dan channel-artifacts ke vm2 dan vm3.
 ```bash
-rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ ubuntu@172.31.2.2:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ ubuntu@172.31.2.2:/home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ ubuntu@172.31.10.106:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ ubuntu@172.31.10.106:/home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/
+rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/
 ```
 
 ### 5. Nyalakan orderer, lalu join. vm3
 
 ```bash
-printf 'VM1_IP=172.31.1.89\nVM2_IP=172.31.2.2\nVM3_IP=172.31.10.106\n' > /home/ubuntu/fab/blockchain/scripts/lab-ip.env && docker start orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com && cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./1-join-orgc-orderers.sh
+printf 'VM1_IP=43.173.29.141\nVM2_IP=43.134.86.180\nVM3_IP=43.173.53.194\n' > /home/ubuntu/fab/blockchain/scripts/lab-ip.env && docker start orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com && cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./1-join-orgc-orderers.sh
 ```
 
 vm1. Ambil lab-ip.env dari vm3, lalu salin berkas yang sama ke vm2.
 ```bash
-rsync -a ubuntu@172.31.10.106:/home/ubuntu/fab/blockchain/scripts/lab-ip.env /home/ubuntu/fab/blockchain/scripts/lab-ip.env && rsync -a /home/ubuntu/fab/blockchain/scripts/lab-ip.env ubuntu@172.31.2.2:/home/ubuntu/fab/blockchain/scripts/lab-ip.env
+rsync -a ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/scripts/lab-ip.env /home/ubuntu/fab/blockchain/scripts/lab-ip.env && rsync -a /home/ubuntu/fab/blockchain/scripts/lab-ip.env ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/scripts/lab-ip.env
 ```
 
 ### 6. Nyalakan peer, lalu join
@@ -330,17 +325,17 @@ cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" &
 ```
 
 ```bash
-docker run -d --name medrec-orga --network artifacts_test --restart unless-stopped -p 172.31.1.89:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec
+docker run -d --name medrec-orga --network artifacts_test --restart unless-stopped -p 43.173.29.141:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec
 ```
 
 vm2
 ```bash
-docker run -d --name medrec-orgb --network artifacts_test --restart unless-stopped -p 172.31.2.2:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f
+docker run -d --name medrec-orgb --network artifacts_test --restart unless-stopped -p 43.134.86.180:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f
 ```
 
 vm3
 ```bash
-docker run -d --name medrec-orgc --network artifacts_test --restart unless-stopped -p 172.31.10.106:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c
+docker run -d --name medrec-orgc --network artifacts_test --restart unless-stopped -p 43.173.53.194:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c
 ```
 
 vm1, setelah log ketiga layanan memuat "Bootstrap process completed"
@@ -358,27 +353,27 @@ cd /home/ubuntu/fab/blockchain/tugas-siswa && export PATH="$HOME/fabric/bin:$HOM
 
 /webui mengarah ke berkas CID publik. Swarm privat tidak bisa mengunduhnya, jadi impor berkas lokal.
 Di halaman Web UI, isi alamat API dengan IP publik VM itu, port 5001.
-vm1. Halaman: http://3.215.175.214:5001/webui
+vm1. Halaman: http://43.173.29.141:5001/webui
 ```bash
-docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://3.215.175.214:5001", "http://3.215.175.214:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
+docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://43.173.29.141:5001", "http://43.173.29.141:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
 ```
 
-vm2. Halaman: http://3.226.236.96:5001/webui
+vm2. Halaman: http://43.134.86.180:5001/webui
 ```bash
-docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://3.226.236.96:5001", "http://3.226.236.96:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
+docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://43.134.86.180:5001", "http://43.134.86.180:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
 ```
 
-vm3. Halaman: http://13.220.46.38:5001/webui
+vm3. Halaman: http://43.173.53.194:5001/webui
 ```bash
-docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://13.220.46.38:5001", "http://13.220.46.38:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
+docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://43.173.53.194:5001", "http://43.173.53.194:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
 ```
 
-Explorer di http://3.215.175.214:8080/ dan Grafana di http://3.215.175.214:3000/.
+Explorer di http://43.173.29.141:8080/ dan Grafana di http://43.173.29.141:3000/.
 ```bash
 cd /home/ubuntu/fab/blockchain/artifacts/Explorer && docker compose -p explorer -f docker-compose.yaml up -d --wait --wait-timeout 180 && docker cp patches/Proxy.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/Proxy.js && docker cp patches/FabricGateway.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/gateway/FabricGateway.js && docker restart explorer.mynetwork.com
 ```
 
-Prometheus di http://3.215.175.214:9090/ dan Grafana di http://3.215.175.214:3000/.
+Prometheus di http://43.173.29.141:9090/ dan Grafana di http://43.173.29.141:3000/.
 Masuk Grafana dengan admin / admin.
 ```bash
 cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-monitoring.yaml up -d --wait --wait-timeout 180
@@ -387,11 +382,10 @@ cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-mon
 ### 10. Screenshot dari laptop
 
 IP dan port di alamat browser mengikuti VM siswa.
-IP yang dibuka adalah IP publik VM. IP privat 172.31. tidak terbuka dari laptop.
-Port yang dibuka adalah port host di docker ps, angka di kiri tanda panah.
+IP yang dibuka adalah IP publik VM. Port yang dibuka adalah port host di docker ps, angka di kiri tanda panah.
 Contoh: 0.0.0.0:5001->5001/tcp berarti port host-nya 5001.
-Demo ini: IP vm1 3.215.175.214, vm2 3.226.236.96, vm3 13.220.46.38
-Port host demo: Web UI 5001, Explorer 8080, Grafana 3000, Prometheus 9090.
+IP VM/VPS: vm1 43.173.29.141, vm2 43.134.86.180, vm3 43.173.53.194
+Port host: Web UI 5001, Explorer 8080, Grafana 3000, Prometheus 9090.
 Security group harus mengizinkan TCP pada port host yang dipilih siswa.
 Di Web UI, isi alamat API dengan http://IP_PUBLIK_VM:PORT_HOST_WEB_UI lalu Submit.
 vm1
