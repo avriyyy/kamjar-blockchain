@@ -109,7 +109,7 @@ repls = {
     ("GANTI_DENGAN_IP_VM3", "43.173.53.194"),
 ]
 exts = {".yaml", ".yml", ".json", ".env", ".ejs"}
-skip = {"secrets", "tugas-siswa", "node_modules"}
+skip = {"secrets", "tugas", "node_modules"}
 for dirpath, dirnames, filenames in os.walk(root):
     dirnames[:] = [d for d in dirnames if d not in skip]
     if set(dirpath.split(os.sep)) & skip:
@@ -130,6 +130,9 @@ for dirpath, dirnames, filenames in os.walk(root):
 print("ip terganti")
 PY
 ```
+
+> Catatan: berkas repo ini memakai FQDN (peer1.orga.com, dst.) sehingga tidak ada
+> placeholder GANTI_*; langkah replace IP di atas berjalan sebagai no-op terverifikasi.
 
 Salinan ke vm2 dan vm3 ada di bagian 10, sesudah swarm.key dibuat.
 Berkas yang disalin harus sudah berisi IP privat.
@@ -202,8 +205,8 @@ vm3
 cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && docker compose -f docker-compose-vm3.yaml up -d --wait --wait-timeout 180 && cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-vm3.yaml up -d && docker stop peer1.orgc.com peer2.orgc.com peer3.orgc.com orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com
 ```
 
-vm2 dan vm3. Hapus data IPFS yang terbawa salinan, swarm.key tetap
-Tiap node harus punya identitas sendiri
+vm2 dan vm3. Data IPFS di named volume per-VM sehingga otomatis fresh per node;
+perintah rm di bawah aman sebagai no-op bila path tidak ada. swarm.key tetap.
 ```bash
 sudo rm -rf /home/ubuntu/fab/blockchain/artifacts/ipfs/data && docker restart ipfs
 ```
@@ -215,17 +218,17 @@ docker exec ipfs ipfs id --format='<id>'
 <ID_IPFS_VM1>, <ID_IPFS_VM2>, dan <ID_IPFS_VM3> di bawah adalah hasil perintah itu.
 vm1
 ```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.29.141/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/<ID_IPFS_VM2> && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/<ID_IPFS_VM3> && docker restart ipfs
+docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.29.141/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/<ID_IPFS_VM2> && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/<ID_IPFS_VM3> && docker exec ipfs ipfs config Addresses.API /ip4/0.0.0.0/tcp/5001 && docker exec ipfs ipfs config Addresses.Gateway /ip4/0.0.0.0/tcp/8080 && docker restart ipfs
 ```
 
 vm2
 ```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.134.86.180/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/<ID_IPFS_VM1> && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/<ID_IPFS_VM3> && docker restart ipfs
+docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.134.86.180/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/<ID_IPFS_VM1> && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/<ID_IPFS_VM3> && docker exec ipfs ipfs config Addresses.API /ip4/0.0.0.0/tcp/5001 && docker exec ipfs ipfs config Addresses.Gateway /ip4/0.0.0.0/tcp/8080 && docker restart ipfs
 ```
 
 vm3
 ```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.53.194/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/<ID_IPFS_VM1> && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/<ID_IPFS_VM2> && docker restart ipfs
+docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.53.194/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/<ID_IPFS_VM1> && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/<ID_IPFS_VM2> && docker exec ipfs ipfs config Addresses.API /ip4/0.0.0.0/tcp/5001 && docker exec ipfs ipfs config Addresses.Gateway /ip4/0.0.0.0/tcp/8080 && docker restart ipfs
 ```
 
 vm1, setelah API IPFS menjawab lagi
@@ -325,7 +328,7 @@ docker start peer1.orgc.com peer2.orgc.com peer3.orgc.com && cd /home/ubuntu/fab
 
 Bukti, di vm1. Ulangi setGlobals untuk orgb di vm2 dan orgc di vm3.
 ```bash
-cd /home/ubuntu/fab/blockchain/scripts && ./envVar.sh && setGlobals orga 1 && peer channel getinfo -c votechannel && setGlobals orga 2 && peer channel getinfo -c votechannel && setGlobals orga 3 && peer channel getinfo -c votechannel
+cd /home/ubuntu/fab/blockchain/scripts && . ./envVar.sh && setGlobals orga 1 && peer channel getinfo -c votechannel && setGlobals orga 2 && peer channel getinfo -c votechannel && setGlobals orga 3 && peer channel getinfo -c votechannel
 ```
 
 ### 7. Deploy chaincode evote
@@ -336,22 +339,22 @@ cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" &
 ```
 
 ```bash
-docker run -d --name evote-orga --network artifacts_test --restart unless-stopped -p 43.173.29.141:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=evote_1.0:0:<ID_ORGA> -e CORE_CHAINCODE_ID_NAME=evote_1.0:0:<ID_ORGA> -v /home/ubuntu/fab/blockchain/artifacts/chaincode/evote:/opt/evote:ro -w /opt/evote node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id evote_1.0:0:<ID_ORGA>
+docker run -d --name evote-orga --network artifacts_test --restart unless-stopped -p 43.173.29.141:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=<ID_ORGA> -e CORE_CHAINCODE_ID_NAME=<ID_ORGA> -v /home/ubuntu/fab/blockchain/artifacts/chaincode/evote:/opt/evote:ro -w /opt/evote node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id <ID_ORGA>
 ```
 
 vm2
 ```bash
-docker run -d --name evote-orgb --network artifacts_test --restart unless-stopped -p 43.134.86.180:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=evote_1.0:0:<ID_ORGB> -e CORE_CHAINCODE_ID_NAME=evote_1.0:0:<ID_ORGB> -v /home/ubuntu/fab/blockchain/artifacts/chaincode/evote:/opt/evote:ro -w /opt/evote node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id evote_1.0:0:<ID_ORGB>
+docker run -d --name evote-orgb --network artifacts_test --restart unless-stopped -p 43.134.86.180:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=<ID_ORGB> -e CORE_CHAINCODE_ID_NAME=<ID_ORGB> -v /home/ubuntu/fab/blockchain/artifacts/chaincode/evote:/opt/evote:ro -w /opt/evote node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id <ID_ORGB>
 ```
 
 vm3
 ```bash
-docker run -d --name evote-orgc --network artifacts_test --restart unless-stopped -p 43.173.53.194:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=evote_1.0:0:<ID_ORGC> -e CORE_CHAINCODE_ID_NAME=evote_1.0:0:<ID_ORGC> -v /home/ubuntu/fab/blockchain/artifacts/chaincode/evote:/opt/evote:ro -w /opt/evote node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id evote_1.0:0:<ID_ORGC>
+docker run -d --name evote-orgc --network artifacts_test --restart unless-stopped -p 43.173.53.194:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=<ID_ORGC> -e CORE_CHAINCODE_ID_NAME=<ID_ORGC> -v /home/ubuntu/fab/blockchain/artifacts/chaincode/evote:/opt/evote:ro -w /opt/evote node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id <ID_ORGC>
 ```
 
 vm1, setelah log ketiga layanan memuat "Bootstrap process completed"
 ```bash
-cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./5-deploy-chaincode.sh lifecycle && ./envVar.sh && setGlobals orga 1 && FABRIC_LOGGING_SPEC=error peer lifecycle chaincode querycommitted -C votechannel --name evote
+cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./5-deploy-chaincode.sh lifecycle && . ./envVar.sh && setGlobals orga 1 && FABRIC_LOGGING_SPEC=error peer lifecycle chaincode querycommitted -C votechannel --name evote
 ```
 
 ### 8. Empat pengujian. Semuanya di vm1. Pengujian 2 selesai sebelum pengujian 3
@@ -362,7 +365,7 @@ cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" &
 4-auditor-verifikasi.sh: auditor cek keaslian suara tanpa melihat pilihan.
 
 ```bash
-cd /home/ubuntu/fab/blockchain/tugas-siswa && export PATH="$HOME/fabric/bin:$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" && ./setup-tugas.sh && ./1-alur-normal.sh && ./2-gossip-sync.sh && ./3-failover.sh && ./4-auditor-verifikasi.sh
+cd /home/ubuntu/fab/blockchain/tugas && export PATH="$HOME/fabric/bin:$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" && ./setup-tugas.sh && ./1-alur-normal.sh && ./2-gossip-sync.sh && ./3-failover.sh && ./4-auditor-verifikasi.sh
 ```
 
 ### 9. Web UI IPFS di tiga VM, Explorer dan Grafana di vm1
@@ -386,7 +389,7 @@ docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.c
 
 Explorer di http://43.173.29.141:8080/ dan Grafana di http://43.173.29.141:3000/.
 ```bash
-cd /home/ubuntu/fab/blockchain/artifacts/Explorer && docker compose -p explorer -f docker-compose.yaml up -d --wait --wait-timeout 180 && docker cp patches/Proxy.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/Proxy.js && docker cp patches/FabricGateway.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/gateway/FabricGateway.js && docker restart explorer.mynetwork.com
+KEY_SK=$(basename /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orga.com/users/Admin@orga.com/msp/keystore/*_sk) && sed -i "s/EXP_ADMIN_KEY_SK/${KEY_SK}/" /home/ubuntu/fab/blockchain/artifacts/explorer/connection-profile/votechannel.json && cd /home/ubuntu/fab/blockchain/artifacts/explorer && docker compose -p explorer -f docker-compose.yaml up -d --wait --wait-timeout 180 && docker cp patches/FabricGateway.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/gateway/FabricGateway.js && docker restart explorer.mynetwork.com
 ```
 
 Prometheus di http://43.173.29.141:9090/ dan Grafana di http://43.173.29.141:3000/.

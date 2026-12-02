@@ -1,0 +1,15 @@
+# Build outputs (dibuat saat deploy di VPS, jangan di-commit)
+node_modules/
+*/node_modules/
+artifacts/channel/crypto-config/
+artifacts/channel/channel-artifacts/
+artifacts/ipfs/data/
+artifacts/ipfs/swarm.key
+swarm.key
+**/swarm.key
+scripts/ccaas/ids.txt
+scripts/lab-ip.env
+tugas/*.pem
+*.log
+*.block
+.DS_Store

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "votePrivate",
+    "policy": "OR('OrgA.member', 'OrgB.member', 'OrgC.member')",
+    "requiredPeerCount": 1,
+    "maxPeerCount": 3,
+    "blockToLive": 0,
+    "memberOnlyRead": true,
+    "memberOnlyWrite": true,
+    "endorsementPolicy": {
+      "signaturePolicy": "AND('OrgA.member', 'OrgB.member', 'OrgC.member')"
+    }
+  }
+]

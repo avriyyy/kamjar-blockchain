@@ -1,0 +1,34 @@
+{
+  "title": "Fabric Lab",
+  "uid": "fabric-lab",
+  "schemaVersion": 30,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Target UP",
+      "type": "stat",
+      "datasource": { "uid": "prometheus-lab" },
+      "targets": [{ "expr": "sum(up{job=~\"fabric-.*\"})", "refId": "A" }],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "title": "CPU (rate 1m)",
+      "type": "timeseries",
+      "datasource": { "uid": "prometheus-lab" },
+      "targets": [{ "expr": "sum by (instance) (rate(process_cpu_seconds_total{job=~\"fabric-.*\"}[1m]))", "refId": "A", "legendFormat": "{{instance}}" }],
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 0 }
+    },
+    {
+      "id": 3,
+      "title": "Memori RSS",
+      "type": "timeseries",
+      "datasource": { "uid": "prometheus-lab" },
+      "targets": [{ "expr": "process_resident_memory_bytes{job=~\"fabric-.*\"}", "refId": "A", "legendFormat": "{{instance}}" }],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 }
+    }
+  ]
+}

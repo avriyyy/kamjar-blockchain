@@ -1,0 +1,43 @@
+# Monitoring di vm1 (P2-9): Prometheus + Grafana di overlay artifacts_test.
+# Prometheus scrape endpoint operations peer (:9443) dan orderer (:9444).
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    hostname: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
+      - prometheus-data:/prometheus
+    networks:
+      - artifacts_test
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    hostname: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro,z
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - artifacts_test
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  artifacts_test:
+    external: true
+    name: artifacts_test

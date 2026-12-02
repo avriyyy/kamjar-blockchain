@@ -1,0 +1,192 @@
+# configtx.yaml — E-Voting, Hyperledger Fabric 3.1.5
+# 3 org peer (OrgA penyelenggara, OrgB saksi, OrgC pengawas) + 1 org orderer.
+# Dipakai oleh create-artifacts.sh (configtxgen -profile VoteChannel).
+# MSPDir relatif terhadap folder file ini (artifacts/channel/).
+
+Organizations:
+  - &OrgA
+    Name: OrgA
+    ID: OrgA
+    MSPDir: ../crypto-config/peerOrganizations/orga.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrgA.admin', 'OrgA.peer', 'OrgA.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrgA.admin', 'OrgA.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrgA.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('OrgA.peer')"
+    AnchorPeers:
+      - Host: peer1.orga.com
+        Port: 7051
+
+  - &OrgB
+    Name: OrgB
+    ID: OrgB
+    MSPDir: ../crypto-config/peerOrganizations/orgb.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrgB.admin', 'OrgB.peer', 'OrgB.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrgB.admin', 'OrgB.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrgB.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('OrgB.peer')"
+    AnchorPeers:
+      - Host: peer1.orgb.com
+        Port: 7051
+
+  - &OrgC
+    Name: OrgC
+    ID: OrgC
+    MSPDir: ../crypto-config/peerOrganizations/orgc.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrgC.admin', 'OrgC.peer', 'OrgC.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrgC.admin', 'OrgC.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrgC.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('OrgC.peer')"
+    AnchorPeers:
+      - Host: peer1.orgc.com
+        Port: 7051
+
+  - &OrgOrderer
+    Name: OrgOrderer
+    ID: OrdererMSP
+    MSPDir: ../crypto-config/ordererOrganizations/orgorderer.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrdererMSP.admin')"
+    OrdererEndpoints:
+      - orderer1.orgorderer.com:7050
+      - orderer2.orgorderer.com:8050
+      - orderer3.orgorderer.com:9050
+
+Capabilities:
+  Channel: {V3_0}
+  Orderer: {V3_0}
+  Application: {V3_0}
+
+Application: &ApplicationDefaults
+  Organizations: []
+  Policies:
+    LifecycleEndorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+    Endorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    {V3_0}
+
+Orderer: &OrdererDefaults
+  OrdererType: etcdraft
+  Addresses:
+    - orderer1.orgorderer.com:7050
+    - orderer2.orgorderer.com:8050
+    - orderer3.orgorderer.com:9050
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 10
+    AbsoluteMaxBytes: 99 MB
+    PreferredMaxBytes: 512 KB
+  MaxChannels: 0
+  EtcdRaft:
+    Consenters:
+      - Host: orderer1.orgorderer.com
+        Port: 7050
+        ClientTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
+        ServerTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
+      - Host: orderer2.orgorderer.com
+        Port: 8050
+        ClientTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls/server.crt
+        ServerTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls/server.crt
+      - Host: orderer3.orgorderer.com
+        Port: 9050
+        ClientTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls/server.crt
+        ServerTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls/server.crt
+    Options:
+      TickInterval: 500ms
+      ElectionTick: 10
+      HeartbeatTick: 1
+      MaxInflightBlocks: 5
+      SnapshotIntervalSize: 16 MB
+  Organizations: []
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    BlockValidation:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+
+Channel: &ChannelDefaults
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    {V3_0}
+
+Profiles:
+  VoteChannel:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations:
+        - *OrgOrderer
+      Capabilities:
+        {V3_0}
+    Application:
+      <<: *ApplicationDefaults
+      Organizations:
+        - *OrgA
+        - *OrgB
+        - *OrgC
+      Capabilities:
+        {V3_0}

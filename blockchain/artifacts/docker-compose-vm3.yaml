@@ -1,0 +1,243 @@
+# VM3 (OrgC pengawas + orderer): 3 CouchDB, IPFS, 3 peer, 3 orderer.
+# Dinyalakan di P1-11; peer+orderer langsung di-stop lagi.
+x-couchdb: &couchdb
+  image: couchdb:3.4.2
+  environment:
+    - COUCHDB_USER=admin
+    - COUCHDB_PASSWORD=adminpw
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://admin:adminpw@localhost:5984/_up"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+  networks:
+    - artifacts_test
+
+x-orderer: &orderer
+  image: hyperledger/fabric-orderer:3.1.5
+  command: orderer
+  environment:
+    - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+    - ORDERER_GENERAL_LISTENPORT=7050
+    - ORDERER_GENERAL_BOOTSTRAPMETHOD=none
+    - ORDERER_GENERAL_LOCALMSPDIR=/etc/hyperledger/fabric/msp
+    - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+    - ORDERER_GENERAL_TLS_ENABLED=true
+    - ORDERER_GENERAL_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+    - ORDERER_GENERAL_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+    - ORDERER_GENERAL_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+    - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:9443
+    - ORDERER_ADMIN_TLS_ENABLED=true
+    - ORDERER_ADMIN_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+    - ORDERER_ADMIN_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+    - ORDERER_ADMIN_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+    - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
+    - ORDERER_OPERATIONS_LISTENADDRESS=0.0.0.0:9444
+    - ORDERER_METRICS_PROVIDER=prometheus
+  networks:
+    - artifacts_test
+
+services:
+  couchdb1.orgc.com:
+    <<: *couchdb
+    container_name: couchdb1.orgc.com
+    hostname: couchdb1.orgc.com
+    volumes:
+      - couchdb1.orgc.com-data:/opt/couchdb/data
+
+  couchdb2.orgc.com:
+    <<: *couchdb
+    container_name: couchdb2.orgc.com
+    hostname: couchdb2.orgc.com
+    volumes:
+      - couchdb2.orgc.com-data:/opt/couchdb/data
+
+  couchdb3.orgc.com:
+    <<: *couchdb
+    container_name: couchdb3.orgc.com
+    hostname: couchdb3.orgc.com
+    volumes:
+      - couchdb3.orgc.com-data:/opt/couchdb/data
+
+  ipfs:
+    image: ipfs/kubo:v0.32.1
+    container_name: ipfs
+    hostname: ipfs
+    ports:
+      - "4001:4001"
+      - "5001:5001"
+    volumes:
+      - ipfs-data:/data/ipfs
+      - ./ipfs/swarm.key:/data/ipfs/swarm.key:ro,z
+    networks:
+      - artifacts_test
+
+  peer1.orgc.com:
+    image: hyperledger/fabric-peer:3.1.5
+    container_name: peer1.orgc.com
+    hostname: peer1.orgc.com
+    command: peer node start
+    environment:
+      - CORE_PEER_ID=peer1.orgc.com
+      - CORE_PEER_ADDRESS=peer1.orgc.com:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=peer1.orgc.com:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgc.com:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer1.orgc.com:7051
+      - CORE_PEER_GOSSIP_USELEADERELECTION=true
+      - CORE_PEER_GOSSIP_ORGLEADER=false
+      - CORE_PEER_LOCALMSPID=OrgC
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb1.orgc.com:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=adminpw
+      - CORE_OPERATIONS_LISTENADDRESS=peer1.orgc.com:9443
+      - CORE_METRICS_PROVIDER=prometheus
+    ports:
+      - "7051:7051"
+      - "7052:7052"
+    volumes:
+      - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/msp:/etc/hyperledger/fabric/msp:z
+      - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
+      - peer1.orgc.com-data:/var/hyperledger/production
+    depends_on:
+      - couchdb1.orgc.com
+    networks:
+      - artifacts_test
+
+  peer2.orgc.com:
+    image: hyperledger/fabric-peer:3.1.5
+    container_name: peer2.orgc.com
+    hostname: peer2.orgc.com
+    command: peer node start
+    environment:
+      - CORE_PEER_ID=peer2.orgc.com
+      - CORE_PEER_ADDRESS=peer2.orgc.com:8051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=peer2.orgc.com:8052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgc.com:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer2.orgc.com:8051
+      - CORE_PEER_GOSSIP_USELEADERELECTION=true
+      - CORE_PEER_GOSSIP_ORGLEADER=false
+      - CORE_PEER_LOCALMSPID=OrgC
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb2.orgc.com:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=adminpw
+      - CORE_OPERATIONS_LISTENADDRESS=peer2.orgc.com:9443
+      - CORE_METRICS_PROVIDER=prometheus
+    ports:
+      - "8051:7051"
+      - "8052:7052"
+    volumes:
+      - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/msp:/etc/hyperledger/fabric/msp:z
+      - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
+      - peer2.orgc.com-data:/var/hyperledger/production
+    depends_on:
+      - couchdb2.orgc.com
+    networks:
+      - artifacts_test
+
+  peer3.orgc.com:
+    image: hyperledger/fabric-peer:3.1.5
+    container_name: peer3.orgc.com
+    hostname: peer3.orgc.com
+    command: peer node start
+    environment:
+      - CORE_PEER_ID=peer3.orgc.com
+      - CORE_PEER_ADDRESS=peer3.orgc.com:9051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=peer3.orgc.com:9052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgc.com:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer3.orgc.com:9051
+      - CORE_PEER_GOSSIP_USELEADERELECTION=true
+      - CORE_PEER_GOSSIP_ORGLEADER=false
+      - CORE_PEER_LOCALMSPID=OrgC
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb3.orgc.com:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=adminpw
+      - CORE_OPERATIONS_LISTENADDRESS=peer3.orgc.com:9443
+      - CORE_METRICS_PROVIDER=prometheus
+    ports:
+      - "9051:7051"
+      - "9052:7052"
+    volumes:
+      - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/msp:/etc/hyperledger/fabric/msp:z
+      - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
+      - peer3.orgc.com-data:/var/hyperledger/production
+    depends_on:
+      - couchdb3.orgc.com
+    networks:
+      - artifacts_test
+
+  orderer1.orgorderer.com:
+    <<: *orderer
+    container_name: orderer1.orgorderer.com
+    hostname: orderer1.orgorderer.com
+    ports:
+      - "7050:7050"
+      - "9443:9443"
+    volumes:
+      - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/msp:/etc/hyperledger/fabric/msp:z
+      - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls:/etc/hyperledger/fabric/tls:ro,z
+      - orderer1.orgorderer.com-data:/var/hyperledger/production/orderer
+
+  orderer2.orgorderer.com:
+    <<: *orderer
+    container_name: orderer2.orgorderer.com
+    hostname: orderer2.orgorderer.com
+    ports:
+      - "8050:7050"
+      - "9444:9443"
+    volumes:
+      - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/msp:/etc/hyperledger/fabric/msp:z
+      - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls:/etc/hyperledger/fabric/tls:ro,z
+      - orderer2.orgorderer.com-data:/var/hyperledger/production/orderer
+
+  orderer3.orgorderer.com:
+    <<: *orderer
+    container_name: orderer3.orgorderer.com
+    hostname: orderer3.orgorderer.com
+    ports:
+      - "9050:7050"
+      - "9445:9443"
+    volumes:
+      - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/msp:/etc/hyperledger/fabric/msp:z
+      - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls:/etc/hyperledger/fabric/tls:ro,z
+      - orderer3.orgorderer.com-data:/var/hyperledger/production/orderer
+
+volumes:
+  couchdb1.orgc.com-data:
+  couchdb2.orgc.com-data:
+  couchdb3.orgc.com-data:
+  ipfs-data:
+  peer1.orgc.com-data:
+  peer2.orgc.com-data:
+  peer3.orgc.com-data:
+  orderer1.orgorderer.com-data:
+  orderer2.orgorderer.com-data:
+  orderer3.orgorderer.com-data:
+
+networks:
+  artifacts_test:
+    external: true
+    name: artifacts_test

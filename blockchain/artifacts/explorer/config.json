@@ -1,0 +1,9 @@
+{
+    "network-configs": {
+        "evote-network": {
+            "name": "E-Voting Network",
+            "profile": "./connection-profile/votechannel.json"
+        }
+    },
+    "license": "Apache-2.0"
+}

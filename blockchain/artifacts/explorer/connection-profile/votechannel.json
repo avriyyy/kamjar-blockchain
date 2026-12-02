@@ -1,0 +1,131 @@
+{
+    "name": "evote-network",
+    "version": "1.0.0",
+    "client": {
+        "tlsEnable": true,
+        "adminCredential": {
+            "id": "exploreradmin",
+            "password": "exploreradminpw"
+        },
+        "enableAuthentication": true,
+        "organization": "OrgA",
+        "connection": {
+            "timeout": {
+                "peer": {
+                    "endorser": "300"
+                },
+                "orderer": "300"
+            }
+        }
+    },
+    "channels": {
+        "votechannel": {
+            "peers": {
+                "peer1.orga.com": {},
+                "peer2.orga.com": {},
+                "peer3.orga.com": {},
+                "peer1.orgb.com": {},
+                "peer2.orgb.com": {},
+                "peer3.orgb.com": {},
+                "peer1.orgc.com": {},
+                "peer2.orgc.com": {},
+                "peer3.orgc.com": {}
+            }
+        }
+    },
+    "organizations": {
+        "OrgA": {
+            "mspid": "OrgA",
+            "adminPrivateKey": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/users/Admin@orga.com/msp/keystore/EXP_ADMIN_KEY_SK"
+            },
+            "peers": ["peer1.orga.com", "peer2.orga.com", "peer3.orga.com"],
+            "signedCert": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/users/Admin@orga.com/msp/signcerts/cert.pem"
+            }
+        }
+    },
+    "peers": {
+        "peer1.orga.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/peers/peer1.orga.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer1.orga.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer1.orga.com"
+            }
+        },
+        "peer2.orga.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/peers/peer2.orga.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer2.orga.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer2.orga.com"
+            }
+        },
+        "peer3.orga.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/peers/peer3.orga.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer3.orga.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer3.orga.com"
+            }
+        },
+        "peer1.orgb.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orgb.com/peers/peer1.orgb.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer1.orgb.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer1.orgb.com"
+            }
+        },
+        "peer2.orgb.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orgb.com/peers/peer2.orgb.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer2.orgb.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer2.orgb.com"
+            }
+        },
+        "peer3.orgb.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orgb.com/peers/peer3.orgb.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer3.orgb.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer3.orgb.com"
+            }
+        },
+        "peer1.orgc.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer1.orgc.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer1.orgc.com"
+            }
+        },
+        "peer2.orgc.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer2.orgc.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer2.orgc.com"
+            }
+        },
+        "peer3.orgc.com": {
+            "tlsCACerts": {
+                "path": "/fabric-path/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/tls/ca.crt"
+            },
+            "url": "grpcs://peer3.orgc.com:7051",
+            "grpcOptions": {
+                "ssl-target-name-override": "peer3.orgc.com"
+            }
+        }
+    }
+}
