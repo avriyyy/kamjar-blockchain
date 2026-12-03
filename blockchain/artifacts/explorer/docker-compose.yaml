@@ -1,5 +1,16 @@
 # Hyperledger Explorer 1.1.8 di vm1 (P2-9). Berjalan dengan -p explorer.
-# Profil koneksi memakai port INTERNAL peer (7051) via overlay artifacts_test.
+# Jangkau peer via IP publik (extra_hosts) karena overlay cross-host mati.
+x-extra-hosts: &extra-hosts
+  - "peer1.orga.com:43.173.29.141"
+  - "peer2.orga.com:43.173.29.141"
+  - "peer3.orga.com:43.173.29.141"
+  - "peer1.orgb.com:43.134.86.180"
+  - "peer2.orgb.com:43.134.86.180"
+  - "peer3.orgb.com:43.134.86.180"
+  - "peer1.orgc.com:43.173.53.194"
+  - "peer2.orgc.com:43.173.53.194"
+  - "peer3.orgc.com:43.173.53.194"
+
 services:
   explorer-db:
     image: hyperledger/explorer-db:1.1.8
@@ -18,6 +29,7 @@ services:
     image: hyperledger/explorer:1.1.8
     container_name: explorer.mynetwork.com
     hostname: explorer.mynetwork.com
+    extra_hosts: *extra-hosts
     environment:
       - DATABASE_HOST=explorer-db
       - DATABASE_DATABASE=fabricexplorer

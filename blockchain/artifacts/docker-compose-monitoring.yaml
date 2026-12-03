@@ -1,10 +1,22 @@
-# Monitoring di vm1 (P2-9): Prometheus + Grafana di overlay artifacts_test.
-# Prometheus scrape endpoint operations peer (:9443) dan orderer (:9444).
+# Monitoring di vm1 (P2-9): Prometheus + Grafana.
+# Scrape via IP publik (extra_hosts) karena overlay cross-host mati di cloud ini.
+x-extra-hosts: &extra-hosts
+  - "peer1.orga.com:43.173.29.141"
+  - "peer2.orga.com:43.173.29.141"
+  - "peer3.orga.com:43.173.29.141"
+  - "peer1.orgb.com:43.134.86.180"
+  - "peer2.orgb.com:43.134.86.180"
+  - "peer3.orgb.com:43.134.86.180"
+  - "peer1.orgc.com:43.173.53.194"
+  - "peer2.orgc.com:43.173.53.194"
+  - "peer3.orgc.com:43.173.53.194"
+
 services:
   prometheus:
     image: prom/prometheus:v2.53.0
     container_name: prometheus
     hostname: prometheus
+    extra_hosts: *extra-hosts
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -20,6 +32,7 @@ services:
     image: grafana/grafana:11.1.0
     container_name: grafana
     hostname: grafana
+    extra_hosts: *extra-hosts
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
