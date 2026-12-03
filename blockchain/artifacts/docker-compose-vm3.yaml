@@ -16,24 +16,6 @@ x-couchdb: &couchdb
 x-orderer: &orderer
   image: hyperledger/fabric-orderer:3.1.5
   command: orderer
-  environment:
-    - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
-    - ORDERER_GENERAL_LISTENPORT=7050
-    - ORDERER_GENERAL_BOOTSTRAPMETHOD=none
-    - ORDERER_GENERAL_LOCALMSPDIR=/etc/hyperledger/fabric/msp
-    - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
-    - ORDERER_GENERAL_TLS_ENABLED=true
-    - ORDERER_GENERAL_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
-    - ORDERER_GENERAL_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
-    - ORDERER_GENERAL_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
-    - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:9443
-    - ORDERER_ADMIN_TLS_ENABLED=true
-    - ORDERER_ADMIN_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
-    - ORDERER_ADMIN_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
-    - ORDERER_ADMIN_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
-    - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
-    - ORDERER_OPERATIONS_LISTENADDRESS=0.0.0.0:9444
-    - ORDERER_METRICS_PROVIDER=prometheus
   networks:
     - artifacts_test
 
@@ -119,9 +101,9 @@ services:
     environment:
       - CORE_PEER_ID=peer2.orgc.com
       - CORE_PEER_ADDRESS=peer2.orgc.com:8051
-      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:8051
       - CORE_PEER_CHAINCODEADDRESS=peer2.orgc.com:8052
-      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:8052
       - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgc.com:7051
       - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer2.orgc.com:8051
       - CORE_PEER_GOSSIP_USELEADERELECTION=true
@@ -139,8 +121,8 @@ services:
       - CORE_OPERATIONS_LISTENADDRESS=peer2.orgc.com:9443
       - CORE_METRICS_PROVIDER=prometheus
     ports:
-      - "8051:7051"
-      - "8052:7052"
+      - "8051:8051"
+      - "8052:8052"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -158,9 +140,9 @@ services:
     environment:
       - CORE_PEER_ID=peer3.orgc.com
       - CORE_PEER_ADDRESS=peer3.orgc.com:9051
-      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:9051
       - CORE_PEER_CHAINCODEADDRESS=peer3.orgc.com:9052
-      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:9052
       - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgc.com:7051
       - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer3.orgc.com:9051
       - CORE_PEER_GOSSIP_USELEADERELECTION=true
@@ -178,8 +160,8 @@ services:
       - CORE_OPERATIONS_LISTENADDRESS=peer3.orgc.com:9443
       - CORE_METRICS_PROVIDER=prometheus
     ports:
-      - "9051:7051"
-      - "9052:7052"
+      - "9051:9051"
+      - "9052:9052"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -193,6 +175,24 @@ services:
     <<: *orderer
     container_name: orderer1.orgorderer.com
     hostname: orderer1.orgorderer.com
+    environment:
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=7050
+      - ORDERER_GENERAL_BOOTSTRAPMETHOD=none
+      - ORDERER_GENERAL_LOCALMSPDIR=/etc/hyperledger/fabric/msp
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_TLS_ENABLED=true
+      - ORDERER_GENERAL_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+      - ORDERER_GENERAL_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+      - ORDERER_GENERAL_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+      - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:9443
+      - ORDERER_ADMIN_TLS_ENABLED=true
+      - ORDERER_ADMIN_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+      - ORDERER_ADMIN_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+      - ORDERER_ADMIN_TLS_CLIENTROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+      - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
+      - ORDERER_OPERATIONS_LISTENADDRESS=0.0.0.0:9444
+      - ORDERER_METRICS_PROVIDER=prometheus
     ports:
       - "7050:7050"
       - "9443:9443"
@@ -205,8 +205,26 @@ services:
     <<: *orderer
     container_name: orderer2.orgorderer.com
     hostname: orderer2.orgorderer.com
+    environment:
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=8050
+      - ORDERER_GENERAL_BOOTSTRAPMETHOD=none
+      - ORDERER_GENERAL_LOCALMSPDIR=/etc/hyperledger/fabric/msp
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_TLS_ENABLED=true
+      - ORDERER_GENERAL_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+      - ORDERER_GENERAL_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+      - ORDERER_GENERAL_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+      - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:9443
+      - ORDERER_ADMIN_TLS_ENABLED=true
+      - ORDERER_ADMIN_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+      - ORDERER_ADMIN_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+      - ORDERER_ADMIN_TLS_CLIENTROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+      - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
+      - ORDERER_OPERATIONS_LISTENADDRESS=0.0.0.0:9444
+      - ORDERER_METRICS_PROVIDER=prometheus
     ports:
-      - "8050:7050"
+      - "8050:8050"
       - "9444:9443"
     volumes:
       - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/msp:/etc/hyperledger/fabric/msp:z
@@ -217,8 +235,26 @@ services:
     <<: *orderer
     container_name: orderer3.orgorderer.com
     hostname: orderer3.orgorderer.com
+    environment:
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=9050
+      - ORDERER_GENERAL_BOOTSTRAPMETHOD=none
+      - ORDERER_GENERAL_LOCALMSPDIR=/etc/hyperledger/fabric/msp
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_TLS_ENABLED=true
+      - ORDERER_GENERAL_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+      - ORDERER_GENERAL_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+      - ORDERER_GENERAL_TLS_ROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+      - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:9443
+      - ORDERER_ADMIN_TLS_ENABLED=true
+      - ORDERER_ADMIN_TLS_PRIVATEKEY=/etc/hyperledger/fabric/tls/server.key
+      - ORDERER_ADMIN_TLS_CERTIFICATE=/etc/hyperledger/fabric/tls/server.crt
+      - ORDERER_ADMIN_TLS_CLIENTROOTCAS=[/etc/hyperledger/fabric/tls/ca.crt]
+      - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
+      - ORDERER_OPERATIONS_LISTENADDRESS=0.0.0.0:9444
+      - ORDERER_METRICS_PROVIDER=prometheus
     ports:
-      - "9050:7050"
+      - "9050:9050"
       - "9445:9443"
     volumes:
       - ./channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/msp:/etc/hyperledger/fabric/msp:z

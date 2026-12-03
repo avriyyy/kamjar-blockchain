@@ -87,9 +87,9 @@ Organizations:
       - orderer3.orgorderer.com:9050
 
 Capabilities:
-  Channel: {V3_0}
-  Orderer: {V3_0}
-  Application: {V3_0}
+  Channel: {V2_0: true}
+  Orderer: {V2_0: true}
+  Application: {V2_0: true}
 
 Application: &ApplicationDefaults
   Organizations: []
@@ -110,14 +110,12 @@ Application: &ApplicationDefaults
       Type: ImplicitMeta
       Rule: "MAJORITY Admins"
   Capabilities:
-    {V3_0}
+    {V2_0: true}
 
 Orderer: &OrdererDefaults
   OrdererType: etcdraft
-  Addresses:
-    - orderer1.orgorderer.com:7050
-    - orderer2.orgorderer.com:8050
-    - orderer3.orgorderer.com:9050
+  # Fabric 3.x: tanpa Addresses global (dilarang di V2_0); orderer dicapai
+  # via OrdererEndpoints per-org + consenters etcdraft di bawah.
   BatchTimeout: 2s
   BatchSize:
     MaxMessageCount: 10
@@ -171,7 +169,7 @@ Channel: &ChannelDefaults
       Type: ImplicitMeta
       Rule: "MAJORITY Admins"
   Capabilities:
-    {V3_0}
+    {V2_0: true}
 
 Profiles:
   VoteChannel:
@@ -181,7 +179,7 @@ Profiles:
       Organizations:
         - *OrgOrderer
       Capabilities:
-        {V3_0}
+        {V2_0: true}
     Application:
       <<: *ApplicationDefaults
       Organizations:
@@ -189,4 +187,4 @@ Profiles:
         - *OrgB
         - *OrgC
       Capabilities:
-        {V3_0}
+        {V2_0: true}

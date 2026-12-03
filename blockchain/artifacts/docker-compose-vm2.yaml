@@ -95,9 +95,9 @@ services:
     environment:
       - CORE_PEER_ID=peer2.orgb.com
       - CORE_PEER_ADDRESS=peer2.orgb.com:8051
-      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:8051
       - CORE_PEER_CHAINCODEADDRESS=peer2.orgb.com:8052
-      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:8052
       - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgb.com:7051
       - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer2.orgb.com:8051
       - CORE_PEER_GOSSIP_USELEADERELECTION=true
@@ -115,8 +115,8 @@ services:
       - CORE_OPERATIONS_LISTENADDRESS=peer2.orgb.com:9443
       - CORE_METRICS_PROVIDER=prometheus
     ports:
-      - "8051:7051"
-      - "8052:7052"
+      - "8051:8051"
+      - "8052:8052"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgb.com/peers/peer2.orgb.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgb.com/peers/peer2.orgb.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -134,9 +134,9 @@ services:
     environment:
       - CORE_PEER_ID=peer3.orgb.com
       - CORE_PEER_ADDRESS=peer3.orgb.com:9051
-      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:9051
       - CORE_PEER_CHAINCODEADDRESS=peer3.orgb.com:9052
-      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:9052
       - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.orgb.com:7051
       - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer3.orgb.com:9051
       - CORE_PEER_GOSSIP_USELEADERELECTION=true
@@ -154,8 +154,8 @@ services:
       - CORE_OPERATIONS_LISTENADDRESS=peer3.orgb.com:9443
       - CORE_METRICS_PROVIDER=prometheus
     ports:
-      - "9051:7051"
-      - "9052:7052"
+      - "9051:9051"
+      - "9052:9052"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgb.com/peers/peer3.orgb.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgb.com/peers/peer3.orgb.com/tls:/etc/hyperledger/fabric/tls:ro,z

@@ -59,7 +59,7 @@
             "tlsCACerts": {
                 "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/peers/peer2.orga.com/tls/ca.crt"
             },
-            "url": "grpcs://peer2.orga.com:7051",
+            "url": "grpcs://peer2.orga.com:8051",
             "grpcOptions": {
                 "ssl-target-name-override": "peer2.orga.com"
             }
@@ -68,7 +68,7 @@
             "tlsCACerts": {
                 "path": "/fabric-path/crypto-config/peerOrganizations/orga.com/peers/peer3.orga.com/tls/ca.crt"
             },
-            "url": "grpcs://peer3.orga.com:7051",
+            "url": "grpcs://peer3.orga.com:9051",
             "grpcOptions": {
                 "ssl-target-name-override": "peer3.orga.com"
             }
@@ -86,7 +86,7 @@
             "tlsCACerts": {
                 "path": "/fabric-path/crypto-config/peerOrganizations/orgb.com/peers/peer2.orgb.com/tls/ca.crt"
             },
-            "url": "grpcs://peer2.orgb.com:7051",
+            "url": "grpcs://peer2.orgb.com:8051",
             "grpcOptions": {
                 "ssl-target-name-override": "peer2.orgb.com"
             }
@@ -95,7 +95,7 @@
             "tlsCACerts": {
                 "path": "/fabric-path/crypto-config/peerOrganizations/orgb.com/peers/peer3.orgb.com/tls/ca.crt"
             },
-            "url": "grpcs://peer3.orgb.com:7051",
+            "url": "grpcs://peer3.orgb.com:9051",
             "grpcOptions": {
                 "ssl-target-name-override": "peer3.orgb.com"
             }
@@ -113,7 +113,7 @@
             "tlsCACerts": {
                 "path": "/fabric-path/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/tls/ca.crt"
             },
-            "url": "grpcs://peer2.orgc.com:7051",
+            "url": "grpcs://peer2.orgc.com:8051",
             "grpcOptions": {
                 "ssl-target-name-override": "peer2.orgc.com"
             }
@@ -122,7 +122,7 @@
             "tlsCACerts": {
                 "path": "/fabric-path/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/tls/ca.crt"
             },
-            "url": "grpcs://peer3.orgc.com:7051",
+            "url": "grpcs://peer3.orgc.com:9051",
             "grpcOptions": {
                 "ssl-target-name-override": "peer3.orgc.com"
             }

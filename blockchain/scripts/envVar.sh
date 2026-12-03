@@ -8,7 +8,7 @@
 
 FABRIC_BASE="${FABRIC_BASE:-/home/ubuntu/fab/blockchain}"
 CRYPTO="${CRYPTO:-$FABRIC_BASE/artifacts/channel/crypto-config}"
-export FABRIC_CFG_PATH="${FABRIC_CFG_PATH:-$HOME/fabric/config}"
+export FABRIC_CFG_PATH="$HOME/fabric/config"
 CHANNEL_ARTIFACTS="$FABRIC_BASE/artifacts/channel/channel-artifacts"
 ORDERER_CA="$CRYPTO/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/ca.crt"
 ORDERER_ADDR="orderer1.orgorderer.com:7050"
