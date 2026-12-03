@@ -1,4 +1,4 @@
-# Prometheus scrape config: operations endpoint peer + orderer (tanpa TLS).
+# Prometheus scrape config: operations endpoint peer (tanpa TLS).
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -13,7 +13,7 @@ scrape_configs:
           - peer1.orgb.com:9443
           - peer2.orgb.com:9444
           - peer3.orgb.com:9445
-          - peer1.orgc.com:9443
-          - peer2.orgc.com:9444
-          - peer3.orgc.com:9445
+          - peer1.orgc.com:10443
+          - peer2.orgc.com:11443
+          - peer3.orgc.com:12443
 

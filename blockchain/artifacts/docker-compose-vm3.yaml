@@ -103,7 +103,7 @@ services:
     ports:
       - "7051:7051"
       - "7052:7052"
-      - "9443:9443"
+      - "10443:9443"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -144,7 +144,7 @@ services:
     ports:
       - "8051:8051"
       - "8052:8052"
-      - "9444:9443"
+      - "11443:9443"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -185,7 +185,7 @@ services:
     ports:
       - "9051:9051"
       - "9052:9052"
-      - "9445:9443"
+      - "12443:9443"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
