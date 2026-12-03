@@ -18,7 +18,7 @@ const OK_CID = /^[A-Za-z0-9]{10,80}$/;
 
 function sh(cmd, timeoutMs) {
   return new Promise((resolve) => {
-    exec(PREFIX + cmd, { timeout: timeoutMs || 30000, env: SHELL_ENV, maxBuffer: 4 * 1024 * 1024, shell: '/bin/bash' },
+    exec(PREFIX + cmd, { timeout: timeoutMs || 60000, env: SHELL_ENV, maxBuffer: 4 * 1024 * 1024, shell: '/bin/bash' },
       (err, stdout, stderr) => resolve({ err: err ? String(err.message || err) : null,
         out: (stdout + stderr).trim(), stdout: stdout.trim(), stderr: stderr.trim() }));
   });
@@ -26,6 +26,7 @@ function sh(cmd, timeoutMs) {
 
 function valid(s) { return typeof s === 'string' && OK_INPUT.test(s); }
 function q(s) { return `'${s}'`; } // aman: OK_INPUT menolak kutip
+function lastLine(s) { const t = String(s || '').trim().split('\n').pop(); return t || 'perintah peer tidak mengembalikan output'; }
 function stripAnsi(s) { return s.replace(/\x1b\[[0-9;]*m/g, ''); }
 function extractJson(s) { // ambil objek JSON pertama-terakhir dari output peer (abaikan baris log)
   const t = stripAnsi(s);
@@ -69,13 +70,13 @@ async function handleApi(req, res, url) {
     if (!valid(id)) return send(res, 400, { ok: false, error: 'ID pemilih tidak valid' });
     const r = await sh(`voter_pub ${q(id)}`);
     try { return send(res, 200, { ok: true, receipt: extractJson(r.stdout) }); }
-    catch (e) { return send(res, 200, { ok: false, error: r.out.split('\n').pop() }); }
+    catch (e) { return send(res, 200, { ok: false, error: lastLine(r.out) }); }
   }
   // GET /api/tally -> hasil hitung
   if (req.method === 'GET' && url.pathname === '/api/tally') {
     const r = await sh(`query_at orga 1 '{"function":"GetResult","Args":[]}'`);
     try { return send(res, 200, { ok: true, result: extractJson(r.stdout) }); }
-    catch (e) { return send(res, 200, { ok: false, error: r.out.split('\n').pop() }); }
+    catch (e) { return send(res, 200, { ok: false, error: lastLine(r.out) }); }
   }
   // POST /api/register {voterID,name} -> daftarkan pemilih
   if (req.method === 'POST' && url.pathname === '/api/register') {
@@ -86,7 +87,7 @@ async function handleApi(req, res, url) {
     if (/committed with status \(VALID\)/.test(r.out))
       return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
     const rej = r.out.match(/already registered|Error.*/);
-    return send(res, 200, { ok: false, error: (rej && rej[0]) || r.out.split('\n').pop() });
+    return send(res, 200, { ok: false, error: (rej && rej[0]) || lastLine(r.out) });
   }
   // POST /api/vote {voterID,candidate} -> enkripsi->IPFS->hash->coblos->resi
   if (req.method === 'POST' && url.pathname === '/api/vote') {
@@ -116,7 +117,7 @@ async function handleApi(req, res, url) {
     if (!b || !valid(b.voterID)) return send(res, 400, { ok: false, error: 'ID pemilih tidak valid' });
     const rc = await sh(`voter_pub ${q(b.voterID)}`);
     let receipt = null;
-    try { receipt = extractJson(rc.stdout); } catch (e) { return send(res, 200, { ok: false, error: rc.out.split('\n').pop() }); }
+    try { receipt = extractJson(rc.stdout); } catch (e) { return send(res, 200, { ok: false, error: lastLine(rc.out) }); }
     if (!receipt.voted) return send(res, 200, { ok: true, voted: false, message: `${b.voterID} belum memilih` });
     if (!OK_CID.test(receipt.cid || '')) return send(res, 200, { ok: false, error: 'CID di rantai tidak valid' });
     const got = await sh(`sudo -n docker exec ipfs ipfs cat ${q(receipt.cid)} | sha256sum | cut -d' ' -f1`);
@@ -129,12 +130,12 @@ async function handleApi(req, res, url) {
     if (!b || !valid(b.voterID)) return send(res, 400, { ok: false, error: 'ID pemilih tidak valid' });
     const rc = await sh(`voter_pub ${q(b.voterID)}`);
     let receipt = null;
-    try { receipt = extractJson(rc.stdout); } catch (e) { return send(res, 200, { ok: false, error: rc.out.split('\n').pop() }); }
+    try { receipt = extractJson(rc.stdout); } catch (e) { return send(res, 200, { ok: false, error: lastLine(rc.out) }); }
     if (!receipt.voted) return send(res, 200, { ok: true, voted: false, message: `${b.voterID} belum memilih` });
     const t = await sh(`sudo -n docker exec ipfs ipfs cat ${q(receipt.cid)} > /tmp/web_asli.b64 && ` +
       `cp /tmp/web_asli.b64 /tmp/web_ubah.b64 && printf X >> /tmp/web_ubah.b64 && sha256sum /tmp/web_asli.b64 /tmp/web_ubah.b64`);
     const sums = t.out.match(/^[0-9a-f]{64}/gm) || [];
-    return send(res, 200, { ok: true, chainHash: receipt.hash, asliHash: sums[0] || '', ubahHash: sums[1] || '' });
+    return send(res, 200, { ok: true, voted: true, chainHash: receipt.hash, asliHash: sums[0] || '', ubahHash: sums[1] || '' });
   }
   return send(res, 404, { ok: false, error: 'endpoint tidak dikenal' });
 }
