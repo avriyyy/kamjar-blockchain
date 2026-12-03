@@ -8,18 +8,12 @@ scrape_configs:
     static_configs:
       - targets:
           - peer1.orga.com:9443
-          - peer2.orga.com:9443
-          - peer3.orga.com:9443
+          - peer2.orga.com:9444
+          - peer3.orga.com:9445
           - peer1.orgb.com:9443
-          - peer2.orgb.com:9443
-          - peer3.orgb.com:9443
+          - peer2.orgb.com:9444
+          - peer3.orgb.com:9445
           - peer1.orgc.com:9443
-          - peer2.orgc.com:9443
-          - peer3.orgc.com:9443
+          - peer2.orgc.com:9444
+          - peer3.orgc.com:9445
 
-  - job_name: fabric-orderers
-    static_configs:
-      - targets:
-          - orderer1.orgorderer.com:9444
-          - orderer2.orgorderer.com:9444
-          - orderer3.orgorderer.com:9444

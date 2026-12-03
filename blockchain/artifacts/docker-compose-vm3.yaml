@@ -19,6 +19,24 @@ x-orderer: &orderer
   networks:
     - artifacts_test
 
+x-extra-hosts: &extra-hosts
+  - "peer1.orga.com:43.173.29.141"
+  - "peer2.orga.com:43.173.29.141"
+  - "peer3.orga.com:43.173.29.141"
+  - "ca.orga.com:43.173.29.141"
+  - "peer1.orgb.com:43.134.86.180"
+  - "peer2.orgb.com:43.134.86.180"
+  - "peer3.orgb.com:43.134.86.180"
+  - "ca.orgb.com:43.134.86.180"
+  - "peer1.orgc.com:43.173.53.194"
+  - "peer2.orgc.com:43.173.53.194"
+  - "peer3.orgc.com:43.173.53.194"
+  - "ca.orgc.com:43.173.53.194"
+  - "ca.orgorderer.com:43.173.53.194"
+  - "orderer1.orgorderer.com:43.173.53.194"
+  - "orderer2.orgorderer.com:43.173.53.194"
+  - "orderer3.orgorderer.com:43.173.53.194"
+
 services:
   couchdb1.orgc.com:
     <<: *couchdb
@@ -58,6 +76,7 @@ services:
     image: hyperledger/fabric-peer:3.1.5
     container_name: peer1.orgc.com
     hostname: peer1.orgc.com
+    extra_hosts: *extra-hosts
     command: peer node start
     environment:
       - CORE_PEER_ID=peer1.orgc.com
@@ -84,6 +103,7 @@ services:
     ports:
       - "7051:7051"
       - "7052:7052"
+      - "9443:9443"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer1.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -97,6 +117,7 @@ services:
     image: hyperledger/fabric-peer:3.1.5
     container_name: peer2.orgc.com
     hostname: peer2.orgc.com
+    extra_hosts: *extra-hosts
     command: peer node start
     environment:
       - CORE_PEER_ID=peer2.orgc.com
@@ -123,6 +144,7 @@ services:
     ports:
       - "8051:8051"
       - "8052:8052"
+      - "9444:9443"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer2.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -136,6 +158,7 @@ services:
     image: hyperledger/fabric-peer:3.1.5
     container_name: peer3.orgc.com
     hostname: peer3.orgc.com
+    extra_hosts: *extra-hosts
     command: peer node start
     environment:
       - CORE_PEER_ID=peer3.orgc.com
@@ -162,6 +185,7 @@ services:
     ports:
       - "9051:9051"
       - "9052:9052"
+      - "9445:9443"
     volumes:
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/msp:/etc/hyperledger/fabric/msp:z
       - ./channel/crypto-config/peerOrganizations/orgc.com/peers/peer3.orgc.com/tls:/etc/hyperledger/fabric/tls:ro,z
@@ -175,6 +199,7 @@ services:
     <<: *orderer
     container_name: orderer1.orgorderer.com
     hostname: orderer1.orgorderer.com
+    extra_hosts: *extra-hosts
     environment:
       - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
       - ORDERER_GENERAL_LISTENPORT=7050
@@ -205,6 +230,7 @@ services:
     <<: *orderer
     container_name: orderer2.orgorderer.com
     hostname: orderer2.orgorderer.com
+    extra_hosts: *extra-hosts
     environment:
       - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
       - ORDERER_GENERAL_LISTENPORT=8050
@@ -235,6 +261,7 @@ services:
     <<: *orderer
     container_name: orderer3.orgorderer.com
     hostname: orderer3.orgorderer.com
+    extra_hosts: *extra-hosts
     environment:
       - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
       - ORDERER_GENERAL_LISTENPORT=9050
