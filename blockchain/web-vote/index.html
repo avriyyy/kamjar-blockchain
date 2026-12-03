@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Voting Blockchain</title>
+<style>
+  body { font-family: sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; background: #f4f6f8; color: #222; }
+  h1 { font-size: 1.4em; margin-bottom: 4px; }
+  .sub { color: #666; font-size: .9em; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { padding: 8px 14px; border: 1px solid #bbb; background: #fff; cursor: pointer; border-radius: 6px; }
+  .tabs button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+  .pane { display: none; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+  .pane.on { display: block; }
+  label { display: block; margin: 10px 0 4px; font-weight: bold; }
+  input, select { padding: 8px; width: 100%; max-width: 340px; box-sizing: border-box; }
+  .act { margin-top: 12px; padding: 9px 18px; background: #1a73e8; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  .act:disabled { background: #999; }
+  pre { background: #10202e; color: #d7f0d7; padding: 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin-top: 12px; min-height: 1.2em; }
+  .note { font-size: .85em; color: #555; margin-top: 10px; }
+  table { border-collapse: collapse; margin-top: 10px; }
+  td, th { border: 1px solid #ccc; padding: 6px 10px; font-size: .9em; }
+  .ok { color: #0a0; } .bad { color: #c00; }
+</style>
+</head>
+<body>
+<h1>E-Voting Blockchain</h1>
+<div class="sub">Hyperledger Fabric 3 org &times; channel votechannel &times; chaincode evote. Tiap tombol di halaman ini menjalankan transaksi/query asli ke jaringan.</div>
+
+<div class="tabs">
+  <button data-pane="pemilih" class="on">Pemilih</button>
+  <button data-pane="panitia">Panitia</button>
+  <button data-pane="auditor">Auditor</button>
+  <button data-pane="pantau">Pantau</button>
+</div>
+
+<div class="pane on" id="pemilih">
+  <h2>Mencoblos</h2>
+  <label>ID Pemilih</label>
+  <input id="v-id" value="VOTER5">
+  <label>Kandidat</label>
+  <select id="v-cand"><option>kandidat-a</option><option>kandidat-b</option><option>kandidat-c</option></select><br>
+  <button class="act" id="v-go">Coblos</button>
+  <pre id="v-out">Pilihan dienkripsi (RSA-2048) -&gt; disimpan ke IPFS -&gt; resi (CID+hash) dicatat di rantai.</pre>
+  <div class="note">VOTER5 masih abstain dan cocok untuk demo live. Mencoblos butuh ±1 menit (pengesahan 3 org).</div>
+</div>
+
+<div class="pane" id="panitia">
+  <h2>Panitia</h2>
+  <label>ID Pemilih baru</label>
+  <input id="r-id" placeholder="cth: VOTER6">
+  <label>Nama</label>
+  <input id="r-name" placeholder="cth: Budi Coba"><br>
+  <button class="act" id="r-go">Daftarkan</button>
+  <pre id="r-out"></pre>
+  <h2>Hasil hitung</h2>
+  <button class="act" id="t-go">Muat hasil</button>
+  <pre id="t-out"></pre>
+</div>
+
+<div class="pane" id="auditor">
+  <h2>Audit resi vs IPFS</h2>
+  <label>ID Pemilih</label>
+  <input id="a-id" value="VOTER1">
+  <button class="act" id="a-go">Audit</button>
+  <pre id="a-out">Membandingkan hash di rantai dengan hash berkas IPFS (tanpa dekripsi).</pre>
+  <h2>Simulasi ubahan 1 byte</h2>
+  <div class="note">Menyalin data suara ke /tmp, mengubah 1 byte salinannya, lalu membandingkan hash. Data asli tidak disentuh.</div>
+  <button class="act" id="u-go">Jalankan simulasi</button>
+  <pre id="u-out"></pre>
+</div>
+
+<div class="pane" id="pantau">
+  <h2>Status jaringan</h2>
+  <button class="act" id="s-go">Muat status</button>
+  <div id="s-out"></div>
+  <h2>Tautan pemantauan</h2>
+  <ul>
+    <li><a id="l-exp" href="#" target="_blank" rel="noopener">Explorer</a></li>
+    <li><a id="l-graf" href="#" target="_blank" rel="noopener">Grafana</a></li>
+    <li><a id="l-prom" href="#" target="_blank" rel="noopener">Prometheus</a></li>
+    <li><a id="l-ipfs" href="#" target="_blank" rel="noopener">IPFS WebUI</a></li>
+  </ul>
+</div>
+
+<script>
+const host = location.hostname;
+const L = (id, port, path) => document.getElementById(id).href = `http://${host}:${port}${path || ''}`;
+L('l-exp', 8080); L('l-graf', 3000); L('l-prom', 9090, '/graph?g0.expr=up&g0.tab=1'); L('l-ipfs', 5001, '/webui#/status');
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById(b.dataset.pane).classList.add('on');
+});
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+function busy(btn, out, on) { btn.disabled = on; if (on) document.getElementById(out).textContent = 'memproses...'; }
+
+document.getElementById('v-go').onclick = async (e) => {
+  busy(e.target, 'v-out', true);
+  try {
+    const r = await post('/api/vote', { voterID: document.getElementById('v-id').value.trim(), candidate: document.getElementById('v-cand').value });
+    document.getElementById('v-out').textContent = r.ok
+      ? `BERHASIL - disahkan OrgA+OrgB+OrgC\nCID : ${r.cid}\nhash: ${r.hash}\nresi: ${JSON.stringify(r.receipt)}`
+      : `DITOLAK: ${r.error}`;
+  } catch (err) { document.getElementById('v-out').textContent = 'kesalahan jaringan: ' + err; }
+  busy(e.target, 'v-out', false);
+};
+
+document.getElementById('r-go').onclick = async (e) => {
+  busy(e.target, 'r-out', true);
+  try {
+    const r = await post('/api/register', { voterID: document.getElementById('r-id').value.trim(), name: document.getElementById('r-name').value.trim() });
+    document.getElementById('r-out').textContent = r.ok ? r.message : `DITOLAK: ${r.error}`;
+  } catch (err) { document.getElementById('r-out').textContent = 'kesalahan jaringan: ' + err; }
+  busy(e.target, 'r-out', false);
+};
+
+document.getElementById('t-go').onclick = async (e) => {
+  busy(e.target, 't-out', true);
+  try {
+    const r = await fetch('/api/tally').then(x => x.json());
+    document.getElementById('t-out').textContent = r.ok ? JSON.stringify(r.result, null, 1) : `gagal: ${r.error}`;
+  } catch (err) { document.getElementById('t-out').textContent = 'kesalahan jaringan: ' + err; }
+  busy(e.target, 't-out', false);
+};
+
+document.getElementById('a-go').onclick = async (e) => {
+  busy(e.target, 'a-out', true);
+  try {
+    const r = await post('/api/audit', { voterID: document.getElementById('a-id').value.trim() });
+    document.getElementById('a-out').textContent = !r.ok ? `gagal: ${r.error}`
+      : !r.voted ? r.message
+      : `hash rantai: ${r.chainHash}\nhash IPFS : ${r.ipfsHash}\n=> ${r.match ? 'COCOK (data utuh)' : 'TIDAK COCOK (data berubah!)'}`;
+  } catch (err) { document.getElementById('a-out').textContent = 'kesalahan jaringan: ' + err; }
+  busy(e.target, 'a-out', false);
+};
+
+document.getElementById('u-go').onclick = async (e) => {
+  busy(e.target, 'u-out', true);
+  try {
+    const r = await post('/api/tamper', { voterID: document.getElementById('a-id').value.trim() });
+    document.getElementById('u-out').textContent = !r.ok ? `gagal: ${r.error}`
+      : !r.voted ? r.message
+      : `hash rantai : ${r.chainHash}\nsalinan asli: ${r.asliHash} ${r.asliHash === r.chainHash ? '(COCOK)' : '(beda!)'}\nsalinan ubah: ${r.ubahHash} ${r.ubahHash === r.chainHash ? '(COCOK)' : '(BEDA TOTAL - ubahan terdeteksi)'}`;
+  } catch (err) { document.getElementById('u-out').textContent = 'kesalahan jaringan: ' + err; }
+  busy(e.target, 'u-out', false);
+};
+
+document.getElementById('s-go').onclick = async (e) => {
+  busy(e.target, 's-out', true);
+  try {
+    const r = await fetch('/api/status').then(x => x.json());
+    if (!r.ok) { document.getElementById('s-out').innerHTML = '<pre>gagal memuat status</pre>'; return; }
+    const rows = Object.keys(r.orgs).sort().map(o =>
+      `<tr><td>${o}</td><td>${r.orgs[o].height}</td><td><small>${r.orgs[o].hash}</small></td></tr>`).join('');
+    const hs = Object.values(r.orgs).map(o => o.hash);
+    const same = hs.every(h => h === hs[0]);
+    document.getElementById('s-out').innerHTML =
+      `<table><tr><th>org</th><th>height</th><th>block hash</th></tr>${rows}</table>` +
+      `<div class="note ${same ? 'ok' : 'bad'}">${same ? 'Hash ketiga org SAMA - ledger tidak bercabang.' : 'PERINGATAN: hash berbeda antar org!'}</div>`;
+  } catch (err) { document.getElementById('s-out').innerHTML = '<pre>kesalahan jaringan: ' + err + '</pre>'; }
+  busy(e.target, 's-out', false);
+};
+</script>
+</body>
+</html>
