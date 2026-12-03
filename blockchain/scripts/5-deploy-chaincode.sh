@@ -33,9 +33,12 @@ do_package() {
     printf '{"type":"ccaas","label":"%s"}' "${CC_LABEL}" > "ccaas/${ORG}/metadata.json"
     ( cd "ccaas/${ORG}" && tar cfz code.tar.gz connection.json \
       && tar cfz "../evote-${ORG}.tar.gz" metadata.json code.tar.gz )
+    for N in 1 2 3; do
+      setGlobals "${ORG}" "${N}" >/dev/null
+      echo "== install ${ORG} di peer${N}.${ORG}.com"
+      peer lifecycle chaincode install "ccaas/evote-${ORG}.tar.gz" >&2
+    done
     setGlobals "${ORG}" 1 >/dev/null
-    echo "== install ${ORG} di peer1.${ORG}.com"
-    peer lifecycle chaincode install "ccaas/evote-${ORG}.tar.gz" >&2
     local ID
     ID=$(peer lifecycle chaincode queryinstalled 2>/dev/null \
       | sed -n 's/.*Package ID: \([^,]*\), Label.*/\1/p' | head -1)
