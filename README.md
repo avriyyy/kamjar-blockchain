@@ -1,30 +1,15 @@
-# Panduan Mencoba Sistem E-Voting Blockchain
-
-> Teks tugas: "Buat sebuah sistem aplikasi yang diamankan menggunakan
-> blockchain, metode blockchain bebas, aplikasi yang dibuat bebas temanya.
-> Buat laporan minimal 35 halaman beserta link video presentasi sistem yang
-> dibuat dan presentasi penggunaan sistem yang dibuat termasuk proses
-> validasi dan deteksi perubahan data di dalam blockchainnya."
-
-File ini berisi catatan langkah bertahap untuk mencoba sistem yang sudah
-berjalan: Demo 1-2 = melihat sistem dan menggunakannya, Demo 3-4 = validasi
-dan deteksi perubahan data. Catatan ini bisa dipakai juga bila nanti
-membuat video.
+# PANDUAN MENCOBA SISTEM E-VOTING BLOCKCHAIN
 
 Sistem: Hyperledger Fabric 3.1.5 privat (3 org: penyelenggara/saksi/pengawas),
-channel `votechannel`, chaincode `evote`, IPFS privat 3 node, RSA-2048 per pemilu.
+channel votechannel, chaincode evote, IPFS privat 3 node, RSA-2048 per pemilu.
+VM1 = 43.173.29.141 (penyelenggara), VM2 = 43.134.86.180 (saksi),
+VM3 = 43.173.53.194 (pengawas + orderer).
 
-- VM1 = `43.173.29.141` (penyelenggara)
-- VM2 = `43.134.86.180` (saksi)
-- VM3 = `43.173.53.194` (pengawas + orderer)
-
-## 0. Persiapan
+## PERSIAPAN
 
 a. Buka 1 terminal SSH ke VM1 (atau pakai pane VPS yang sudah login).
-
-b. Masuk folder kerja dan muat helper (cukup sekali; JALANKAN Demo 1-4
-BERURUTAN DALAM SATU sesi shell VM1 yang sama agar helper dan variabel
-tetap termuat):
+b. Masuk folder kerja dan muat helper (cukup sekali; JALANKAN Demo 1-4 BERURUTAN
+DALAM SATU sesi shell VM1 yang sama agar helper dan variabel tetap termuat):
 
 ```bash
 cd /home/ubuntu/fab/blockchain/tugas && . ../scripts/envVar.sh && . ./common.sh
@@ -32,14 +17,12 @@ cd /home/ubuntu/fab/blockchain/tugas && . ../scripts/envVar.sh && . ./common.sh
 
 c. Antarmuka web (buka di browser, siapkan 4 tab):
 
-- IPFS VM1/VM2/VM3: http://43.173.29.141:5001/webui#/status (dst.)
-- Explorer: http://43.173.29.141:8080/ (masuk: `exploreradmin` /
-  `exploreradminpw`)
-- Grafana: http://43.173.29.141:3000/ (masuk: `admin` / `admin`) ->
-  dasbor Fabric Lab
-- Prometheus: http://43.173.29.141:9090/graph (query: `up`)
+- IPFS VM1/VM2/VM3 : http://43.173.29.141:5001/webui#/status (dst.)
+- Explorer : http://43.173.29.141:8080/ (masuk: exploreradmin / exploreradminpw)
+- Grafana : http://43.173.29.141:3000/ (masuk: admin / admin) -> dasbor Fabric Lab
+- Prometheus : http://43.173.29.141:9090/graph (query: up)
 
-## Demo 1 - Melihat Sistem Berjalan
+## DEMO 1 - MELIHAT SISTEM BERJALAN
 
 Tujuan: membuktikan seluruh lapisan hidup: container, channel, dan ledger.
 
@@ -51,6 +34,8 @@ sudo docker ps --format "{{.Names}} {{.Status}}" | sort
 
 > Terlihat: 3 peer orga, 3 couchdb, ipfs, ca, evote-orga,
 > explorer, explorer-db, prometheus, grafana. Semua Up.
+
+![Daftar container di VM1](docs/img/p1-11-ps.png)
 
 1b. Tinggi dan hash blok di 3 organisasi (di VM1):
 
@@ -65,7 +50,9 @@ for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
 1 chaincode; tab BLOCKS menampilkan rantai blok votechannel yang
 hash-nya bertaut; tab TRANSACTIONS menampilkan transaksi evote.
 
-## Demo 2 - Penggunaan: Mencoblos Langsung
+![Dasbor Explorer](docs/img/explorer.png)
+
+## DEMO 2 - PENGGUNAAN: MENCOBLOS LANGSUNG
 
 Tujuan: memakai sistem seperti pemilih asli. VOTER5 (Rina) masih abstain,
 jadi suaranya bisa dicobloskan langsung sebagai percobaan.
@@ -76,7 +63,7 @@ jadi suaranya bisa dicobloskan langsung sebagai percobaan.
 voter_pub VOTER5
 ```
 
-> `{"voterID":"VOTER5",...,"voted":false}` (belum memilih, abstain)
+> {"voterID":"VOTER5",...,"voted":false} (belum memilih, abstain)
 
 2b. Enkripsi pilihan memakai kunci PUBLIK pemilu, simpan ke IPFS, hitung hash:
 
@@ -109,7 +96,9 @@ query_at orga 1 '{"function":"GetResult","Args":[]}'
 
 > Resi VOTER5 voted:true; turnout bertambah 1 (4 -> 5).
 
-## Demo 3 - Validasi: Sistem Menolak yang Tidak Sah
+![Alur resi dan dekripsi (contoh VOTER1, langkah yang sama untuk VOTER5)](docs/img/p2-8-uji1.png)
+
+## DEMO 3 - VALIDASI: SISTEM MENOLAK YANG TIDAK SAH
 
 Tujuan: membuktikan aturan main ditegakkan (bukan sekadar tercatat).
 
@@ -129,10 +118,12 @@ invoke3 '{"function":"CastVote","Args":["VOTERX","x","y"]}' '{"choice":"eA=="}'
 
 > Error: ... "voter VOTERX not registered"
 
+![Penolakan coblos ganda dan pemilih tak terdaftar](docs/img/demo3-tolak.png)
+
 3c. Jelaskan: tiap invoke wajib di-endorse peer OrgA+OrgB+OrgC (policy AND);
 tanpa 3 tanda tangan, transaksi tidak akan pernah masuk blok.
 
-## Demo 4 - Deteksi Perubahan Data
+## DEMO 4 - DETEKSI PERUBAHAN DATA
 
 Tujuan: membuktikan pemalsuan data pasti ketahuan lewat 3 lapis pemeriksaan.
 
@@ -147,6 +138,8 @@ for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
 > Ketiganya menampilkan hash SAMA PERSIS (contoh: dJk1Xsxs...).
 > Bila satu peer diubah isinya, hash-nya langsung beda sendiri.
 
+![Hash blok identik di 3 organisasi](docs/img/demo4-hash.png)
+
 4b. Lapis 2 - audit resi vs IPFS (tanpa dekripsi), untuk VOTER1:
 
 ```bash
@@ -156,6 +149,8 @@ docker exec ipfs ipfs cat "$CID" | sha256sum
 
 > Hash tercetak SAMA dengan $HASH dari chain. Ulangi untuk VOTER2-4
 > (atau jalankan ./4-auditor-verifikasi.sh untuk 4/4 sekaligus).
+
+![Audit 4/4 cocok tanpa dekripsi](docs/img/p2-8-uji4.png)
 
 4c. Lapis 3 - SIMULASI UBAHAN: ubah 1 byte salinan data, lihat hash-nya beda
 (hanya memakai berkas /tmp, data asli tidak disentuh):
@@ -181,24 +176,20 @@ base64 -d /tmp/v.bin | openssl pkeyutl -decrypt -inkey /tmp/salah.pem | head -c 
 > Keluar sampah biner tak terbaca (bandingkan: kunci asli
 > mengembalikan "kandidat-a"). Tanpa kunci pemilu, isi suara aman.
 
-## Demo 5 - Pemantauan
+## DEMO 5 - PEMANTAUAN
 
 - Grafana (dasbor Fabric Lab): Target UP 9 + grafik CPU/memori 9 peer.
 - Prometheus (query "up"): 9 deret bernilai 1; halaman Status > Targets:
   fabric-peers (9/9 up).
 - Explorer: angka blok/transaksi bertambah seiring demo 2-4 di atas.
 
-## Saran Urutan Mencoba
+![Grafana: 9/9 target UP](docs/img/grafana.png)
+
+![Prometheus: target 9/9 UP](docs/img/prometheus-targets.png)
+
+## SARAN URUTAN MENCOBA
 
 1. Buka: masalah pemilu digital + arsitektur 3 org di 3 VPS.
 2. Demo 1-2: sistem hidup, coblos VOTER5 live, resi + tally.
 3. Demo 3-4: tolak coblos ganda, hash identik, audit cocok, simulasi ubahan.
 4. Demo 5: Grafana/Explorer sebagai bukti berjalan + kesimpulan.
-
-CATATAN: perintah di atas dijalankan di VM1 kecuali dinyatakan lain.
-Identitas yang terpakai: admin tiap org via skrip envVar (setGlobals).
-Jangan matikan container saat demo; bila SSH pane macet, sambung ulang dengan:
-
-```bash
-ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 ubuntu@<IP-VM>
-```
