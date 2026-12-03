@@ -1,406 +1,204 @@
-# Perintah Video Pertemuan 14
+# Panduan Mencoba Sistem E-Voting Blockchain
 
-Transkrip file perintah dari 4 video tutorial Pertemuan 14 (Hyperledger Fabric 3.1.5).
+> Teks tugas: "Buat sebuah sistem aplikasi yang diamankan menggunakan
+> blockchain, metode blockchain bebas, aplikasi yang dibuat bebas temanya.
+> Buat laporan minimal 35 halaman beserta link video presentasi sistem yang
+> dibuat dan presentasi penggunaan sistem yang dibuat termasuk proses
+> validasi dan deteksi perubahan data di dalam blockchainnya."
 
-IP sudah disesuaikan dengan VM/VPS: VM1 43.173.29.141, VM2 43.134.86.180, VM3 43.173.53.194.
+File ini berisi catatan langkah bertahap untuk mencoba sistem yang sudah
+berjalan: Demo 1-2 = melihat sistem dan menggunakannya, Demo 3-4 = validasi
+dan deteksi perubahan data. Catatan ini bisa dipakai juga bila nanti
+membuat video.
 
-```bash
-ip vm1: 43.173.29.141
-ip vm2: 43.134.86.180
-ip vm3: 43.173.53.194
-```
+Sistem: Hyperledger Fabric 3.1.5 privat (3 org: penyelenggara/saksi/pengawas),
+channel `votechannel`, chaincode `evote`, IPFS privat 3 node, RSA-2048 per pemilu.
 
-Tiap bagian menyebut VM tempat perintah dijalankan.
-IP di atas adalah IP VM/VPS yang dipakai.
+- VM1 = `43.173.29.141` (penyelenggara)
+- VM2 = `43.134.86.180` (saksi)
+- VM3 = `43.173.53.194` (pengawas + orderer)
 
----
+## 0. Persiapan
 
-## Pertemuan 1. Alat dan kontainer hidup
+a. Buka 1 terminal SSH ke VM1 (atau pakai pane VPS yang sudah login).
 
-Selesai bila CouchDB, CA, dan IPFS hidup,
-serta peer dan orderer masih mati.
-
----
-
-### 1. Samakan jam. vm1, vm2, dan vm3
-
-```bash
-sudo apt-get update && sudo apt-get install -y chrony && ( sudo systemctl stop systemd-timesyncd || true; ) && ( sudo systemctl disable systemd-timesyncd || true; ) && sudo systemctl enable --now chrony && chronyc waitsync 0 0.5 0 2 && timedatectl show -p NTPsynchronized --value
-```
-
-### 2. Pasang paket dasar. vm1, vm2, dan vm3
+b. Masuk folder kerja dan muat helper (cukup sekali; JALANKAN Demo 1-4
+BERURUTAN DALAM SATU sesi shell VM1 yang sama agar helper dan variabel
+tetap termuat):
 
 ```bash
-sudo apt-get install -y acl apt-transport-https ca-certificates curl gnupg software-properties-common git jq tree dos2unix unzip tar gzip build-essential python3 python3-pip python3-cryptography
+cd /home/ubuntu/fab/blockchain/tugas && . ../scripts/envVar.sh && . ./common.sh
 ```
 
-### 3. Pasang Docker. vm1, vm2, dan vm3
+c. Antarmuka web (buka di browser, siapkan 4 tab):
+
+- IPFS VM1/VM2/VM3: http://43.173.29.141:5001/webui#/status (dst.)
+- Explorer: http://43.173.29.141:8080/ (masuk: `exploreradmin` /
+  `exploreradminpw`)
+- Grafana: http://43.173.29.141:3000/ (masuk: `admin` / `admin`) ->
+  dasbor Fabric Lab
+- Prometheus: http://43.173.29.141:9090/graph (query: `up`)
+
+## Demo 1 - Melihat Sistem Berjalan
+
+Tujuan: membuktikan seluruh lapisan hidup: container, channel, dan ledger.
+
+1a. Daftar container (di VM1):
 
 ```bash
-sudo apt-get remove -y docker.io docker-doc docker-compose docker-compose-v2 podman-docker containerd runc && sudo snap remove docker && sudo install -m 0755 -d /etc/apt/keyrings && sudo curl -fsSL --retry 5 --retry-delay 3 -o /etc/apt/keyrings/docker.asc https://download.docker.com/linux/ubuntu/gpg && sudo chmod a+r /etc/apt/keyrings/docker.asc && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" | sudo tee /etc/apt/sources.list.d/docker.list && sudo apt-get update && sudo apt-get install -y docker-ce=5:27.5.1-1~ubuntu.24.04-noble docker-ce-cli=5:27.5.1-1~ubuntu.24.04-noble containerd.io=1.7.25-1 docker-compose-plugin=2.32.4-1~ubuntu.24.04-noble && sudo apt-mark hold docker-ce docker-ce-cli containerd.io docker-compose-plugin && sudo usermod -aG docker "$USER" && sudo systemctl enable --now docker
+sudo docker ps --format "{{.Names}} {{.Status}}" | sort
 ```
 
-Keluar dari SSH, masuk lagi, lalu:
-```bash
-docker compose version
-```
+> Terlihat: 3 peer orga, 3 couchdb, ipfs, ca, evote-orga,
+> explorer, explorer-db, prometheus, grafana. Semua Up.
 
-### 4. Pasang Go 1.23.6. vm1, vm2, dan vm3
+1b. Tinggi dan hash blok di 3 organisasi (di VM1):
 
 ```bash
-curl -fsSL --retry 5 --retry-delay 3 -o /tmp/go1.23.6.tgz https://go.dev/dl/go1.23.6.linux-amd64.tar.gz && sudo rm -rf /usr/local/go && sudo tar -C /usr/local --no-same-owner -xzf /tmp/go1.23.6.tgz && /usr/local/go/bin/go version
+for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
+  && peer channel getinfo -c votechannel 2>/dev/null | grep -o '"height":[0-9]*'; done
 ```
 
-### 5. Pasang Node.js 20.20.2. vm1, vm2, dan vm3
+> Semua height sama (bertambah seiring tiap transaksi di bawah).
+
+1c. Buka Explorer: dasbor menampilkan jumlah blok, transaksi, 9 node,
+1 chaincode; tab BLOCKS menampilkan rantai blok votechannel yang
+hash-nya bertaut; tab TRANSACTIONS menampilkan transaksi evote.
+
+## Demo 2 - Penggunaan: Mencoblos Langsung
+
+Tujuan: memakai sistem seperti pemilih asli. VOTER5 (Rina) masih abstain,
+jadi suaranya bisa dicobloskan langsung sebagai percobaan.
+
+2a. Daftarkan pemilih sudah dilakukan saat setup; cek status VOTER5:
 
 ```bash
-curl -fsSL --retry 5 --retry-delay 3 https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash && export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm install 20.20.2 && nvm alias default 20.20.2 && nvm use 20.20.2 && node -v && npm -v
+voter_pub VOTER5
 ```
 
-### 6. Unduh binary Fabric. vm1, vm2, dan vm3
+> `{"voterID":"VOTER5",...,"voted":false}` (belum memilih, abstain)
+
+2b. Enkripsi pilihan memakai kunci PUBLIK pemilu, simpan ke IPFS, hitung hash:
 
 ```bash
-mkdir -p "$HOME/fabric" "$HOME/fab" "$HOME/go" && curl -fsSL --retry 5 --retry-delay 3 -o "$HOME/fabric/install-fabric-3.1.5.sh" "https://raw.githubusercontent.com/hyperledger/fabric/v3.1.5/scripts/install-fabric.sh" && chmod 0755 "$HOME/fabric/install-fabric-3.1.5.sh" && cd "$HOME/fabric" && ./install-fabric-3.1.5.sh --fabric-version 3.1.5 --ca-version 1.5.17 binary && rm -rf "$HOME/fabric/fabric-samples" "$HOME/fabric-samples" && "$HOME/fabric/bin/peer" version && "$HOME/fabric/bin/fabric-ca-client" version && test -s "$HOME/fabric/config/core.yaml" && echo "core.yaml ada"
+B64=$(printf '%s' 'kandidat-b' | openssl pkeyutl -encrypt -pubin \
+  -inkey election_public.pem | base64 -w0)
+CID=$(printf '%s' "$B64" | docker exec -i ipfs ipfs add -q)
+HASH=$(printf '%s' "$B64" | sha256sum | cut -d' ' -f1)
+echo "CID=$CID HASH=$HASH"
 ```
+
+> CID baru (Qm...) dan hash 64 hex tercetak. Tunjukkan: yang akan
+> masuk rantai HANYA resi ini, bukan pilihan asli.
+
+2c. Coblos (di-endorse 3 org sesuai policy AND):
 
 ```bash
-printf '%s\n' 'export NVM_DIR="$HOME/.nvm"' '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"' 'export PATH="$HOME/fabric/bin:/usr/local/go/bin:$PATH"' 'export GOROOT=/usr/local/go' 'export GOPATH=$HOME/go' >> "$HOME/.bashrc"
+invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER5\", \"${CID}\", \"${HASH}\"]}" \
+  "{\"choice\":\"${B64}\"}"
 ```
 
-### 7. Tarik image Docker. vm1, vm2, dan vm3
+> "committed with status (VALID)" di peer1 orga/orgb/orgc.
+
+2d. Cek resi + hitung suara:
 
 ```bash
-sudo docker pull hyperledger/fabric-ca:1.5.17 && sudo docker pull hyperledger/fabric-peer:3.1.5 && sudo docker pull ipfs/kubo:v0.32.1 && sudo docker pull couchdb:3.4.2 && sudo docker pull hyperledger/fabric-nodeenv:2.5 && sudo docker tag hyperledger/fabric-nodeenv:2.5 hyperledger/fabric-nodeenv:3.1
+voter_pub VOTER5
+query_at orga 1 '{"function":"GetResult","Args":[]}'
 ```
 
-Hanya vm3:
-```bash
-sudo docker pull hyperledger/fabric-orderer:3.1.5
-```
+> Resi VOTER5 voted:true; turnout bertambah 1 (4 -> 5).
 
-### 8. Salin berkas dan isi IP. vm1, lalu salin hasilnya
+## Demo 3 - Validasi: Sistem Menolak yang Tidak Sah
 
-```bash
-mkdir -p /home/ubuntu/fab && rm -rf /home/ubuntu/fab/blockchain && cp -a /home/ubuntu/blockchain /home/ubuntu/fab/blockchain && find /home/ubuntu/fab/blockchain -type f -name "*.sh" -exec chmod 0755 {} + && find /home/ubuntu/fab/blockchain -type f \( -name "*.yml" -o -name "*.yaml" -o -name "*.sh" -o -name "*.env" \) -print0 | xargs -0 grep -l "GANTI_DENGAN_IP_VM" | xargs -0 -r dos2unix
-```
+Tujuan: membuktikan aturan main ditegakkan (bukan sekadar tercatat).
+
+3a. Coblos ganda DITOLAK (VOTER1 sudah memilih di sesi uji):
 
 ```bash
-docker pull node:20.20.2-bookworm-slim && docker run --rm -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/workspace -w /workspace node:20.20.2-bookworm-slim npm install --omit=dev && sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec
+invoke3 '{"function":"CastVote","Args":["VOTER1","x","y"]}' '{"choice":"eA=="}'
 ```
+
+> Error: ... "voter VOTER1 already voted"
+
+3b. Pemilih tak terdaftar DITOLAK:
 
 ```bash
-python3 - <<'PY'
-import os
-root = "/home/ubuntu/fab/blockchain"
-repls = {
-    ("GANTI_DENGAN_IP_VM1", "43.173.29.141"),
-    ("GANTI_DENGAN_IP_VM2", "43.134.86.180"),
-    ("GANTI_DENGAN_IP_VM3", "43.173.53.194"),
-]
-exts = {".yaml", ".yml", ".json", ".env", ".ejs"}
-skip = {"secrets", "tugas-siswa", "node_modules"}
-for dirpath, dirnames, filenames in os.walk(root):
-    dirnames[:] = [d for d in dirnames if d not in skip]
-    if set(dirpath.split(os.sep)) & skip:
-        continue
-    for name in filenames:
-        if os.path.splitext(name)[1] not in exts:
-            continue
-        path = os.path.join(dirpath, name)
-        try:
-            text = open(path, encoding="utf-8").read()
-        except UnicodeDecodeError:
-            continue
-        new = text
-        for old, new_ip in repls:
-            new = new.replace(old, new_ip)
-        if new != text:
-            open(path, "w", encoding="utf-8").write(new)
-print("ip terganti")
-PY
+invoke3 '{"function":"CastVote","Args":["VOTERX","x","y"]}' '{"choice":"eA=="}'
 ```
 
-Salinan ke vm2 dan vm3 ada di bagian 10, sesudah swarm.key dibuat.
-Berkas yang disalin harus sudah berisi IP privat.
+> Error: ... "voter VOTERX not registered"
 
-### 9. Swarm Docker. Compose memakai jaringan eksternal artifacts_test
+3c. Jelaskan: tiap invoke wajib di-endorse peer OrgA+OrgB+OrgC (policy AND);
+tanpa 3 tanda tangan, transaksi tidak akan pernah masuk blok.
 
-vm1
-```bash
-docker swarm init --advertise-addr 43.173.29.141 --default-addr-pool 192.168.224.0/19 --default-addr-pool-mask-length 24 && docker swarm join-token -q worker
-```
+## Demo 4 - Deteksi Perubahan Data
 
-vm2 dan vm3: TOKEN adalah keluaran perintah join-token di vm1.
-```bash
-docker swarm join --token SWMTKN-1-2khrnlsv1xhvj9dt6cu35w6agvtsathe2o20bq19d63jhmzv926-6tz2sy23405x8fpu3k9a6az6 43.173.29.141:2377
-```
+Tujuan: membuktikan pemalsuan data pasti ketahuan lewat 3 lapis pemeriksaan.
 
-vm1
-```bash
-docker network create --driver overlay --attachable artifacts_test && docker node ls
-```
-
-vm1, vm2, dan vm3
-```bash
-docker run --rm --network artifacts_test --entrypoint /bin/true hyperledger/fabric-ca:1.5.17
-```
-
-### 10. Satu swarm.key untuk tiga node. vm1, lalu salin berkas yang sama
+4a. Lapis 1 - hash blok identik di 3 organisasi (ledger tidak bercabang):
 
 ```bash
-umask 077 && mkdir -p /home/ubuntu/fab/blockchain/artifacts/ipfs && printf '/key/swarm/psk/1.0.0/\n/base16/\n%s\n' "$(openssl rand -hex 32)" > /home/ubuntu/fab/blockchain/artifacts/ipfs/swarm.key && chmod 0644 /home/ubuntu/fab/blockchain/artifacts/ipfs/swarm.key
+for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
+  && peer channel getinfo -c votechannel 2>/dev/null \
+  | grep -o '"currentBlockHash":"[^"]*"'; done
 ```
 
-vm1. Buat kunci SSH sekali, lalu tampilkan baris publiknya.
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
-cat ~/.ssh/id_ed25519.pub
-```
+> Ketiganya menampilkan hash SAMA PERSIS (contoh: dJk1Xsxs...).
+> Bila satu peer diubah isinya, hash-nya langsung beda sendiri.
 
-vm2 dan vm3. TEMPEL BARIS PUBLIK adalah satu baris keluaran cat di vm1.
-```bash
-mkdir -p ~/.ssh && chmod 700 ~/.ssh
-echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMw8Lpe0BB0Bp5MtvwmJxseEmW1ls/LG1j0w0AG1y ubuntu@ip-172-31-1-89' >> ~/.ssh/authorized_keys
-chmod 600 ~/.ssh/authorized_keys
-```
-
-vm2 dan vm3. Siapkan folder tujuan.
-```bash
-mkdir -p /home/ubuntu/fab
-```
-
-vm1. Pertanyaan yes/no dijawab yes.
-```bash
-rsync -a /home/ubuntu/fab/blockchain/ ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/ && rsync -a /home/ubuntu/fab/blockchain/ ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/
-```
-
-### 11. Nyalakan CouchDB, CA, dan IPFS. Peer dan orderer dimatikan
-
-vm1
-```bash
-cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && docker compose -f docker-compose-vm1.yaml up -d --wait --wait-timeout 180 && cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-vm1.yaml up -d && docker stop peer1.orga.com peer2.orga.com peer3.orga.com
-```
-
-vm2
-```bash
-cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && docker compose -f docker-compose-vm2.yaml up -d --wait --wait-timeout 180 && cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-vm2.yaml up -d && docker stop peer1.orgb.com peer2.orgb.com peer3.orgb.com
-```
-
-vm3
-```bash
-cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && docker compose -f docker-compose-vm3.yaml up -d --wait --wait-timeout 180 && cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-vm3.yaml up -d && docker stop peer1.orgc.com peer2.orgc.com peer3.orgc.com orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com
-```
-
-vm2 dan vm3. Hapus data IPFS yang terbawa salinan, swarm.key tetap
-Tiap node harus punya identitas sendiri
-```bash
-sudo rm -rf /home/ubuntu/fab/blockchain/artifacts/ipfs/data && docker restart ipfs
-```
-
-### 12. Sambungkan tiga node IPFS
-
-Di tiap VM, baca identitas node.
-docker exec ipfs ipfs id --format='<id>'
-12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz, 12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2, dan 12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW di bawah adalah hasil perintah itu.
-vm1
-```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.29.141/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker restart ipfs
-```
-
-vm2
-```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.134.86.180/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz && docker exec ipfs ipfs bootstrap add /ip4/43.173.53.194/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker restart ipfs
-```
-
-vm3
-```bash
-docker exec ipfs ipfs bootstrap rm --all && docker exec ipfs ipfs config --json Swarm.AddrFilters '[]' && docker exec ipfs ipfs config --json Addresses.NoAnnounce '[]' && docker exec ipfs ipfs config --json Addresses.Announce '["/ip4/43.173.53.194/tcp/4001"]' && docker exec ipfs ipfs bootstrap add /ip4/43.173.29.141/tcp/4001/p2p/12D3KooWM7oz7CoeF3JDBeMuhb4kpcXJ5NmcW33rfruBXhPyZz && docker exec ipfs ipfs bootstrap add /ip4/43.134.86.180/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker restart ipfs
-```
-
-vm1, setelah API IPFS menjawab lagi
-```bash
-docker exec ipfs ipfs swarm connect /ip4/43.134.86.180/tcp/4001/p2p/12D3KooWNbD4Ks14E5tyYpiYE2Vvv0WzCGs5XnTmCoyHUjmB4L2 && docker exec ipfs ipfs swarm connect /ip4/43.173.53.194/tcp/4001/p2p/12D3KooWNMAVCWxvRvX2hC4Q4zWjYwIuFzVQAfyoD8MgAN6NCW && docker exec ipfs ipfs swarm peers
-```
-
-Bukti pertemuan 1: tiap node memuat dua peer.
-vm1 dan vm2: 3 CouchDB, 1 CA, 1 IPFS. Peer mati.
-vm3: 3 CouchDB, 2 CA, 1 IPFS. Peer dan orderer mati.
-
----
-
-## Pertemuan 2. Channel, chaincode, dan empat soal
-
----
-
-### 1. Nama host mengarah ke IP privat. vm1, vm2, dan vm3
+4b. Lapis 2 - audit resi vs IPFS (tanpa dekripsi), untuk VOTER1:
 
 ```bash
-sudo tee -a /etc/hosts >/dev/null <<'EOF'
-# BEGIN FABRIC HOSTS
-43.173.29.141 peer1.orga.com peer2.orga.com peer3.orga.com ca.orga.com
-43.134.86.180 peer1.orgb.com peer2.orgb.com peer3.orgb.com ca.orgb.com
-43.173.53.194 peer1.orgc.com peer2.orgc.com peer3.orgc.com ca.orgc.com orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com ca.orgorderer.com
-# END FABRIC HOSTS
-EOF
-getent hosts peer1.orga.com orderer1.orgorderer.com ca.orgb.com
+R=$(voter_pub VOTER1); CID=$(echo "$R" | jq -r .cid); HASH=$(echo "$R" | jq -r .hash)
+docker exec ipfs ipfs cat "$CID" | sha256sum
 ```
 
-### 2. Sertifikat. CA sudah hidup dari pertemuan 1
+> Hash tercetak SAMA dengan $HASH dari chain. Ulangi untuk VOTER2-4
+> (atau jalankan ./4-auditor-verifikasi.sh untuk 4/4 sekaligus).
 
-vm1
-```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm1.sh 43.173.29.141 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orga.com/peers/peer1.orga.com/tls/server.crt
-```
-
-vm2
-```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm2.sh 43.134.86.180 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/peers/peer1.orgb.com/tls/server.crt
-```
-
-vm3
-```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config && cd /home/ubuntu/fab/blockchain/artifacts/channel/create-certificate-with-ca && export PATH="$HOME/fabric/bin:$PATH" && ./create-certificate-with-ca-vm3.sh 43.173.53.194 && openssl x509 -noout -ext subjectAltName -in /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
-```
-
-vm2 dan vm3. CA menulis berkas sebagai root. Kembalikan pemiliknya ke ubuntu.
-```bash
-sudo chown -R ubuntu:ubuntu /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config
-```
-
-vm1. Tarik sertifikat orgb dari vm2, serta orgc dan orgorderer dari vm3.
-```bash
-mkdir -p /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations && rsync -a ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgb.com/ && rsync -a ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgc.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/peerOrganizations/orgc.com/ && rsync -a ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/ /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ordererOrganizations/orgorderer.com/
-```
-
-### 3 dan 4. Blok channel dan koleksi privat. vm1
-
-configtx.yaml dan collections_config.json sudah terisi. Jangan ditulis ulang.
-```bash
-cd /home/ubuntu/fab/blockchain/artifacts/channel && dos2unix create-artifacts.sh configtx.yaml && export PATH="$HOME/fabric/bin:$PATH" && ./create-artifacts.sh && ls -l /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/medicalchannel.block
-```
-
-vm1. Salin crypto-config dan channel-artifacts ke vm2 dan vm3.
-```bash
-rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/crypto-config/ && rsync -a /home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/ ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/artifacts/channel/channel-artifacts/
-```
-
-### 5. Nyalakan orderer, lalu join. vm3
+4c. Lapis 3 - SIMULASI UBAHAN: ubah 1 byte salinan data, lihat hash-nya beda
+(hanya memakai berkas /tmp, data asli tidak disentuh):
 
 ```bash
-printf 'VM1_IP=43.173.29.141\nVM2_IP=43.134.86.180\nVM3_IP=43.173.53.194\n' > /home/ubuntu/fab/blockchain/scripts/lab-ip.env && docker start orderer1.orgorderer.com orderer2.orgorderer.com orderer3.orgorderer.com && cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./1-join-orgc-orderers.sh
+docker exec ipfs ipfs cat "$CID" > /tmp/asli.b64
+cp /tmp/asli.b64 /tmp/ubah.b64 && printf X >> /tmp/ubah.b64
+sha256sum /tmp/asli.b64 /tmp/ubah.b64; echo "hash rantai: $HASH"
 ```
 
-vm1. Ambil lab-ip.env dari vm3, lalu salin berkas yang sama ke vm2.
-```bash
-rsync -a ubuntu@43.173.53.194:/home/ubuntu/fab/blockchain/scripts/lab-ip.env /home/ubuntu/fab/blockchain/scripts/lab-ip.env && rsync -a /home/ubuntu/fab/blockchain/scripts/lab-ip.env ubuntu@43.134.86.180:/home/ubuntu/fab/blockchain/scripts/lab-ip.env
-```
+> Hash salinan asli cocok dengan rantai; hash salinan ubahan
+> BERBEDA TOTAL. Inilah cara sistem mendeteksi perubahan data.
 
-### 6. Nyalakan peer, lalu join
-
-vm1
-```bash
-docker start peer1.orga.com peer2.orga.com peer3.orga.com && cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./2-join-peer-orga-lc.sh
-```
-
-vm2
-```bash
-docker start peer1.orgb.com peer2.orgb.com peer3.orgb.com && cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./3-join-peer-orgb-lc.sh
-```
-
-vm3
-```bash
-docker start peer1.orgc.com peer2.orgc.com peer3.orgc.com && cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./4-join-peer-orgc-lc.sh
-```
-
-Bukti, di vm1. Ulangi setGlobals untuk orgb di vm2 dan orgc di vm3.
-```bash
-cd /home/ubuntu/fab/blockchain/scripts && ./envVar.sh && setGlobals orga 1 && peer channel getinfo -c medicalchannel && setGlobals orga 2 && peer channel getinfo -c medicalchannel && setGlobals orga 3 && peer channel getinfo -c medicalchannel
-```
-
-### 7. Deploy chaincode medrec
-
-vm1. ID ORGA, ID ORGB, dan ID ORGC diambil dari ccaas/ids.txt.
-```bash
-cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./5-deploy-chaincode.sh package && cat ccaas/ids.txt
-```
+4d. Bonus - kunci salah tidak bisa membuka suara (VOTER1):
 
 ```bash
-docker run -d --name medrec-orga --network artifacts_test --restart unless-stopped -p 43.173.29.141:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:f237d260c084eb63f941bf54a9b800021577e5d37bd16138fd25b16f7a20aeec
+openssl genrsa -out /tmp/salah.pem 2048 2>/dev/null
+query_at orga 1 '{"function":"GetPrivateVote","Args":["VOTER1"]}' \
+  2>/dev/null > /tmp/v.bin
+base64 -d /tmp/v.bin | openssl pkeyutl -decrypt -inkey /tmp/salah.pem | head -c 60
 ```
 
-vm2
+> Keluar sampah biner tak terbaca (bandingkan: kunci asli
+> mengembalikan "kandidat-a"). Tanpa kunci pemilu, isi suara aman.
+
+## Demo 5 - Pemantauan
+
+- Grafana (dasbor Fabric Lab): Target UP 9 + grafik CPU/memori 9 peer.
+- Prometheus (query "up"): 9 deret bernilai 1; halaman Status > Targets:
+  fabric-peers (9/9 up).
+- Explorer: angka blok/transaksi bertambah seiring demo 2-4 di atas.
+
+## Saran Urutan Mencoba
+
+1. Buka: masalah pemilu digital + arsitektur 3 org di 3 VPS.
+2. Demo 1-2: sistem hidup, coblos VOTER5 live, resi + tally.
+3. Demo 3-4: tolak coblos ganda, hash identik, audit cocok, simulasi ubahan.
+4. Demo 5: Grafana/Explorer sebagai bukti berjalan + kesimpulan.
+
+CATATAN: perintah di atas dijalankan di VM1 kecuali dinyatakan lain.
+Identitas yang terpakai: admin tiap org via skrip envVar (setGlobals).
+Jangan matikan container saat demo; bila SSH pane macet, sambung ulang dengan:
+
 ```bash
-docker run -d --name medrec-orgb --network artifacts_test --restart unless-stopped -p 43.134.86.180:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:4b5fa1af66677b2a386fc282c12821aab2e76e07dc3757e85ae852c952d5a84f
+ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 ubuntu@<IP-VM>
 ```
-
-vm3
-```bash
-docker run -d --name medrec-orgc --network artifacts_test --restart unless-stopped -p 43.173.53.194:9999:9999 -e CHAINCODE_SERVER_ADDRESS=0.0.0.0:9999 -e CHAINCODE_ID=medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c -e CORE_CHAINCODE_ID_NAME=medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c -v /home/ubuntu/fab/blockchain/artifacts/chaincode/medrec:/opt/medrec:ro -w /opt/medrec node:20.20.2-bookworm-slim node_modules/.bin/fabric-chaincode-node server --chaincode-address 0.0.0.0:9999 --chaincode-id medrec_1.0:0:c7506d21f5fed2a7248dfa648d22529546212a147992ce6a74b5c7d7634dcc2c
-```
-
-vm1, setelah log ketiga layanan memuat "Bootstrap process completed"
-```bash
-cd /home/ubuntu/fab/blockchain/scripts && export PATH="$HOME/fabric/bin:$PATH" && ./5-deploy-chaincode.sh lifecycle && ./envVar.sh && setGlobals orga 1 && FABRIC_LOGGING_SPEC=error peer lifecycle chaincode querycommitted -C medicalchannel --name medrec
-```
-
-### 8. Empat soal. Semuanya di vm1. Soal 2 selesai sebelum soal 3
-
-```bash
-cd /home/ubuntu/fab/blockchain/tugas-siswa && export PATH="$HOME/fabric/bin:$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" && ./setup-tugas.sh && ./1-alur-normal.sh && ./2-gossip-sync.sh && ./3-failover.sh && ./4-auditor-verifikasi.sh
-```
-
-### 9. Web UI IPFS di tiga VM, Explorer dan Grafana di vm1
-
-/webui mengarah ke berkas CID publik. Swarm privat tidak bisa mengunduhnya, jadi impor berkas lokal.
-Di halaman Web UI, isi alamat API dengan IP publik VM itu, port 5001.
-vm1. Halaman: http://43.173.29.141:5001/webui
-```bash
-docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://43.173.29.141:5001", "http://43.173.29.141:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
-```
-
-vm2. Halaman: http://43.134.86.180:5001/webui
-```bash
-docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://43.134.86.180:5001", "http://43.134.86.180:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
-```
-
-vm3. Halaman: http://43.173.53.194:5001/webui
-```bash
-docker cp /home/ubuntu/fab/blockchain/artifacts/ipfs/webui.car ipfs:/tmp/webui.car && docker exec ipfs ipfs dag import --pin-roots /tmp/webui.car && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Origin '["http://43.173.53.194:5001", "http://43.173.53.194:8080", "http://127.0.0.1:5001", "http://localhost:5001", "http://127.0.0.1:8080", "http://localhost:8080"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Methods '["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Allow-Headers '["Authorization", "Content-Type", "Range", "X-Requested-With", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker exec ipfs ipfs config --json API.HTTPHeaders.Access-Control-Expose-Headers '["Location", "Ipfs-Hash", "X-Stream-Output", "X-Chunked-Output", "X-Content-Length"]' && docker restart ipfs
-```
-
-Explorer di http://43.173.29.141:8080/ dan Grafana di http://43.173.29.141:3000/.
-```bash
-cd /home/ubuntu/fab/blockchain/artifacts/Explorer && docker compose -p explorer -f docker-compose.yaml up -d --wait --wait-timeout 180 && docker cp patches/Proxy.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/Proxy.js && docker cp patches/FabricGateway.js explorer.mynetwork.com:/opt/explorer/app/platform/fabric/gateway/FabricGateway.js && docker restart explorer.mynetwork.com
-```
-
-Prometheus di http://43.173.29.141:9090/ dan Grafana di http://43.173.29.141:3000/.
-Masuk Grafana dengan admin / admin.
-```bash
-cd /home/ubuntu/fab/blockchain/artifacts && docker compose -f docker-compose-monitoring.yaml up -d --wait --wait-timeout 180
-```
-
-### 10. Screenshot dari laptop
-
-IP dan port di alamat browser mengikuti VM siswa.
-IP yang dibuka adalah IP publik VM. Port yang dibuka adalah port host di docker ps, angka di kiri tanda panah.
-Contoh: 0.0.0.0:5001->5001/tcp berarti port host-nya 5001.
-IP VM/VPS: vm1 43.173.29.141, vm2 43.134.86.180, vm3 43.173.53.194
-Port host: Web UI 5001, Explorer 8080, Grafana 3000, Prometheus 9090.
-Security group harus mengizinkan TCP pada port host yang dipilih siswa.
-Di Web UI, isi alamat API dengan http://IP_PUBLIK_VM:PORT_HOST_WEB_UI lalu Submit.
-vm1
-http://IP_PUBLIK_VM1:PORT_HOST_WEB_UI/webui
-http://IP_PUBLIK_VM1:PORT_HOST_EXPLORER/
-http://IP_PUBLIK_VM1:PORT_HOST_GRAFANA/
-http://IP_PUBLIK_VM1:PORT_HOST_PROMETHEUS/
-Grafana: admin / admin
-
-vm2
-http://IP_PUBLIK_VM2:PORT_HOST_WEB_UI/webui
-
-vm3
-http://IP_PUBLIK_VM3:PORT_HOST_WEB_UI/webui
-
-Explorer, Grafana, dan Prometheus hanya ada di vm1.
-Web UI IPFS ada di vm1, vm2, dan vm3. Tiap halaman Peers menampilkan dua peer.
-Kumpulkan enam screenshot: Web UI tiga VM, Explorer, Grafana, dan Prometheus.
