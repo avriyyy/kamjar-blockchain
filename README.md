@@ -15,8 +15,10 @@ DALAM SATU sesi shell VM1 yang sama agar helper dan variabel tetap termuat):
 cd /home/ubuntu/fab/blockchain/tugas && . ../scripts/envVar.sh && . ./common.sh
 ```
 
-c. Antarmuka web (buka di browser, siapkan 4 tab):
+c. Antarmuka web (buka di browser, siapkan 5 tab):
 
+- Aplikasi e-voting : http://43.173.29.141:8090/ (pemilih/panitia/
+  auditor/pantau; tiap query di bawah ada dua cara: web atau terminal)
 - IPFS VM1/VM2/VM3 : http://43.173.29.141:5001/webui#/status (dst.)
 - Explorer : http://43.173.29.141:8080/ (masuk: exploreradmin / exploreradminpw)
 - Grafana : http://43.173.29.141:3000/ (masuk: admin / admin) -> dasbor Fabric Lab
@@ -37,7 +39,11 @@ sudo docker ps --format "{{.Names}} {{.Status}}" | sort
 
 ![Daftar container di VM1](docs/img/p1-11-ps.png)
 
-1b. Tinggi dan hash blok di 3 organisasi (di VM1):
+1b. Tinggi dan hash blok di 3 organisasi.
+
+Cara web: tab Pantau di aplikasi e-voting -> Muat status.
+
+Cara terminal (di VM1):
 
 ```bash
 for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
@@ -60,6 +66,12 @@ Perintahnya sama untuk ID abstain mana pun.
 
 2a. Daftarkan pemilih sudah dilakukan saat setup; cek status ID abstain pilihanmu:
 
+Cara web: tab Panitia di aplikasi -> Cek status ID -> isi VOTER8.
+
+> "VOTER8 (Dedi) terdaftar, BELUM memilih (bisa dipakai)."
+
+Cara terminal:
+
 ```bash
 voter_pub VOTER8
 ```
@@ -71,7 +83,7 @@ voter_pub VOTER8
 ```bash
 B64=$(printf '%s' 'kandidat-b' | openssl pkeyutl -encrypt -pubin \
   -inkey election_public.pem | base64 -w0)
-CID=$(printf '%s' "$B64" | docker exec -i ipfs ipfs add -q)
+CID=$(printf '%s' "$B64" | sudo docker exec -i ipfs ipfs add -q)
 HASH=$(printf '%s' "$B64" | sha256sum | cut -d' ' -f1)
 echo "CID=$CID HASH=$HASH"
 ```
@@ -89,6 +101,10 @@ invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER8\", \"${CID}\", \"${HASH}\
 > "committed with status (VALID)" di peer1 orga/orgb/orgc.
 
 2d. Cek resi + hitung suara:
+
+Cara web: Cek status ID -> isi VOTER8; lalu Muat hasil.
+
+Cara terminal:
 
 ```bash
 voter_pub VOTER8
@@ -130,6 +146,11 @@ Tujuan: membuktikan pemalsuan data pasti ketahuan lewat 3 lapis pemeriksaan.
 
 4a. Lapis 1 - hash blok identik di 3 organisasi (ledger tidak bercabang):
 
+Cara web: tab Pantau di aplikasi -> Muat status (sama seperti 1b;
+height sudah naik, hash ketiga org tetap wajib sama).
+
+Cara terminal (di VM1):
+
 ```bash
 for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
   && peer channel getinfo -c votechannel 2>/dev/null \
@@ -143,9 +164,15 @@ for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
 
 4b. Lapis 2 - audit resi vs IPFS (tanpa dekripsi), untuk VOTER1:
 
+Cara web: tab Auditor di aplikasi -> isi VOTER1 -> Audit.
+
+> Hash rantai dan hash IPFS tercetak SAMA (COCOK).
+
+Cara terminal:
+
 ```bash
 R=$(voter_pub VOTER1); CID=$(echo "$R" | jq -r .cid); HASH=$(echo "$R" | jq -r .hash)
-docker exec ipfs ipfs cat "$CID" | sha256sum
+sudo docker exec ipfs ipfs cat "$CID" | sha256sum
 ```
 
 > Hash tercetak SAMA dengan $HASH dari chain. Ulangi untuk pemilih
@@ -157,8 +184,12 @@ docker exec ipfs ipfs cat "$CID" | sha256sum
 4c. Lapis 3 - SIMULASI UBAHAN: ubah 1 byte salinan data, lihat hash-nya beda
 (hanya memakai berkas /tmp, data asli tidak disentuh):
 
+Cara web: di tab Auditor yang sama -> Jalankan simulasi.
+
+Cara terminal (memakai $CID/$HASH dari 4b terminal):
+
 ```bash
-docker exec ipfs ipfs cat "$CID" > /tmp/asli.b64
+sudo docker exec ipfs ipfs cat "$CID" > /tmp/asli.b64
 cp /tmp/asli.b64 /tmp/ubah.b64 && printf X >> /tmp/ubah.b64
 sha256sum /tmp/asli.b64 /tmp/ubah.b64; echo "hash rantai: $HASH"
 ```
