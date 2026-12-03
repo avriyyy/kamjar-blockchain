@@ -54,16 +54,17 @@ hash-nya bertaut; tab TRANSACTIONS menampilkan transaksi evote.
 
 ## DEMO 2 - PENGGUNAAN: MENCOBLOS LANGSUNG
 
-Tujuan: memakai sistem seperti pemilih asli. VOTER5 (Rina) masih abstain,
-jadi suaranya bisa dicobloskan langsung sebagai percobaan.
+Tujuan: memakai sistem seperti pemilih asli. Pakai salah satu ID yang
+masih abstain (belum memilih); contoh di bawah memakai VOTER8 (Dedi).
+Perintahnya sama untuk ID abstain mana pun.
 
-2a. Daftarkan pemilih sudah dilakukan saat setup; cek status VOTER5:
+2a. Daftarkan pemilih sudah dilakukan saat setup; cek status ID abstain pilihanmu:
 
 ```bash
-voter_pub VOTER5
+voter_pub VOTER8
 ```
 
-> {"voterID":"VOTER5",...,"voted":false} (belum memilih, abstain)
+> {"voterID":"VOTER8",...,"voted":false} (belum memilih, abstain)
 
 2b. Enkripsi pilihan memakai kunci PUBLIK pemilu, simpan ke IPFS, hitung hash:
 
@@ -81,7 +82,7 @@ echo "CID=$CID HASH=$HASH"
 2c. Coblos (di-endorse 3 org sesuai policy AND):
 
 ```bash
-invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER5\", \"${CID}\", \"${HASH}\"]}" \
+invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER8\", \"${CID}\", \"${HASH}\"]}" \
   "{\"choice\":\"${B64}\"}"
 ```
 
@@ -90,13 +91,13 @@ invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER5\", \"${CID}\", \"${HASH}\
 2d. Cek resi + hitung suara:
 
 ```bash
-voter_pub VOTER5
+voter_pub VOTER8
 query_at orga 1 '{"function":"GetResult","Args":[]}'
 ```
 
-> Resi VOTER5 voted:true; turnout bertambah 1 (4 -> 5).
+> Resi VOTER8 voted:true; turnout bertambah 1.
 
-![Alur resi dan dekripsi (contoh VOTER1, langkah yang sama untuk VOTER5)](docs/img/p2-8-uji1.png)
+![Alur resi dan dekripsi (contoh VOTER1, langkah yang sama untuk ID abstain mana pun)](docs/img/p2-8-uji1.png)
 
 ## DEMO 3 - VALIDASI: SISTEM MENOLAK YANG TIDAK SAH
 
@@ -147,10 +148,11 @@ R=$(voter_pub VOTER1); CID=$(echo "$R" | jq -r .cid); HASH=$(echo "$R" | jq -r .
 docker exec ipfs ipfs cat "$CID" | sha256sum
 ```
 
-> Hash tercetak SAMA dengan $HASH dari chain. Ulangi untuk VOTER2-4
-> (atau jalankan ./4-auditor-verifikasi.sh untuk 4/4 sekaligus).
+> Hash tercetak SAMA dengan $HASH dari chain. Ulangi untuk pemilih
+> lain yang sudah memilih (atau jalankan ./4-auditor-verifikasi.sh
+> untuk mengaudit semuanya sekaligus).
 
-![Audit 4/4 cocok tanpa dekripsi](docs/img/p2-8-uji4.png)
+![Audit cocok tanpa dekripsi](docs/img/p2-8-uji4.png)
 
 4c. Lapis 3 - SIMULASI UBAHAN: ubah 1 byte salinan data, lihat hash-nya beda
 (hanya memakai berkas /tmp, data asli tidak disentuh):
@@ -190,6 +192,6 @@ base64 -d /tmp/v.bin | openssl pkeyutl -decrypt -inkey /tmp/salah.pem | head -c 
 ## SARAN URUTAN MENCOBA
 
 1. Buka: masalah pemilu digital + arsitektur 3 org di 3 VPS.
-2. Demo 1-2: sistem hidup, coblos VOTER5 live, resi + tally.
+2. Demo 1-2: sistem hidup, coblos ID abstain live (mis. VOTER8), resi + tally.
 3. Demo 3-4: tolak coblos ganda, hash identik, audit cocok, simulasi ubahan.
 4. Demo 5: Grafana/Explorer sebagai bukti berjalan + kesimpulan.
