@@ -83,11 +83,19 @@ async function handleApi(req, res, url) {
     const b = await readBody(req).catch(() => null);
     if (!b || !valid(b.voterID) || !valid(b.name || 'x'))
       return send(res, 400, { ok: false, error: 'ID/nama tidak valid (huruf, angka, spasi, titik, strip)' });
-    const r = await sh(`invoke3 '{"function":"RegisterVoter","Args":["${b.voterID}","${b.name}"]}' 2>&1`, 150000);
+    const r = await sh(`invoke3 '{"function":"RegisterVoter","Args":["${b.voterID}","${b.name}"]}' 2>&1`, 240000);
     if (/committed with status \(VALID\)/.test(r.out))
       return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
-    const rej = r.out.match(/already registered|Error.*/);
-    return send(res, 200, { ok: false, error: (rej && rej[0]) || lastLine(r.out) });
+    if (/already registered/.test(r.out))
+      return send(res, 200, { ok: false, error: 'voter already registered' });
+    // Output meragukan: verifikasi ke rantai sebelum menjawab.
+    const rc = await sh(`voter_pub ${q(b.voterID)}`);
+    try {
+      const rec = extractJson(rc.stdout);
+      if (rec.voted === false && rec.name === b.name)
+        return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
+      return send(res, 200, { ok: false, error: 'voter already registered' });
+    } catch (e) { return send(res, 200, { ok: false, error: lastLine(r.out) }); }
   }
   // POST /api/vote {voterID,candidate} -> enkripsi->IPFS->hash->coblos->resi
   if (req.method === 'POST' && url.pathname === '/api/vote') {
@@ -101,15 +109,17 @@ async function handleApi(req, res, url) {
     if (!m) return send(res, 200, { ok: false, error: 'gagal enkripsi/IPFS: ' + enc.out.split('\n').pop() });
     const [, cid, hash, b64] = m;
     const inv = await sh(`invoke3 '{"function":"CastVote","Args":["${b.voterID}","${cid}","${hash}"]}' ` +
-      `'{"choice":"${b64}"}' 2>&1`, 150000);
-    if (!/committed with status \(VALID\)/.test(inv.out)) {
-      const rej = inv.out.match(/already voted|not registered|Error.*/);
-      return send(res, 200, { ok: false, error: (rej && rej[0]) || inv.out.split('\n').pop() });
-    }
+      `'{"choice":"${b64}"}' 2>&1`, 240000);
+    const rej = inv.out.match(/already voted|not registered/);
+    if (rej) return send(res, 200, { ok: false, error: rej[0] });
+    // VALID atau meragukan: verifikasi resi di rantai sebelum menjawab.
     const rc = await sh(`voter_pub ${q(b.voterID)}`);
-    let receipt = null;
-    try { receipt = extractJson(rc.stdout); } catch (e) { /* abaikan */ }
-    return send(res, 200, { ok: true, cid, hash, receipt });
+    try {
+      const receipt = extractJson(rc.stdout);
+      if (receipt.voted === true && receipt.cid === cid && receipt.hash === hash)
+        return send(res, 200, { ok: true, cid, hash, receipt });
+    } catch (e) { /* jatuh ke gagal di bawah */ }
+    return send(res, 200, { ok: false, error: lastLine(inv.out) });
   }
   // POST /api/audit {voterID} -> cocokkan hash rantai vs IPFS
   if (req.method === 'POST' && url.pathname === '/api/audit') {
