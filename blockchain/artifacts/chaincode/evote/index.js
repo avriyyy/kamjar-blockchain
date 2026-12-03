@@ -91,13 +91,16 @@ class EvoteContract extends Contract {
   }
 
   // GetPrivateVote mengembalikan pilihan terenkripsi milik pemilih.
-  // Hanya ciphertext (base64); tanpa kunci pemilih tidak bisa dibaca.
+  // Transient CLI tiba sebagai bytes mentah (hasil decode base64), jadi data
+  // privat disimpan sebagai bytes mentah; kembalikan sebagai base64 agar
+  // lossless (toString utf8 akan merusak byte non-UTF8!). Hasilnya identik
+  // dengan isi IPFS karena base64 bersifat deterministik.
   async GetPrivateVote(ctx, voterID) {
     const data = await ctx.stub.getPrivateData(COLLECTION, `voter_${voterID}`);
     if (!data || data.length === 0) {
       throw new Error(`no private vote for ${voterID}`);
     }
-    return data.toString('utf8');
+    return data.toString('base64');
   }
 
   // GetVoter mengembalikan resi publik satu pemilih.
