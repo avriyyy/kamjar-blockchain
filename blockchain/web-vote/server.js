@@ -147,6 +147,41 @@ async function handleApi(req, res, url) {
     const sums = t.out.match(/^[0-9a-f]{64}/gm) || [];
     return send(res, 200, { ok: true, voted: true, chainHash: receipt.hash, asliHash: sums[0] || '', ubahHash: sums[1] || '' });
   }
+  // POST /api/open {privateKey} -> dekripsi semua suara + pemenang
+  if (req.method === 'POST' && url.pathname === '/api/open') {
+    const b = await readBody(req).catch(() => null);
+    const key = b && b.privateKey;
+    if (typeof key !== 'string' || key.length > 8192 || !/PRIVATE KEY/.test(key))
+      return send(res, 400, { ok: false, error: 'Tempel kunci privat pemilu (format PEM).' });
+    const t = await sh(`query_at orga 1 '{"function":"GetResult","Args":[]}'`);
+    let tally = null;
+    try { tally = extractJson(t.stdout); } catch (e) { return send(res, 200, { ok: false, error: lastLine(t.out) }); }
+    const receipts = (tally.receipts || []).filter((x) => x && OK_CID.test(x.cid || '') && OK_INPUT.test(x.voterID || ''));
+    if (!receipts.length)
+      return send(res, 200, { ok: true, turnout: tally.turnout || 0, counts: {}, details: [], winner: null, tie: false });
+    const kb64 = Buffer.from(key, 'utf8').toString('base64');
+    const per = receipts.map((x) =>
+      `P=$(sudo -n docker exec ipfs ipfs cat '${x.cid}' | base64 -d | openssl pkeyutl -decrypt -inkey "$K" 2>/dev/null || true); echo "${x.voterID}:$P"`).join('; ');
+    const d = await sh(`K=$(mktemp /tmp/webkey.XXXXXX) && trap "rm -f $K" EXIT && echo '${kb64}' | base64 -d > "$K" && ${per}; rm -f "$K"`, 120000);
+    const details = [];
+    const counts = {};
+    d.stdout.split('\n').forEach((line) => {
+      const i = line.indexOf(':');
+      if (i < 0) return;
+      const v = line.slice(0, i), p = line.slice(i + 1);
+      if (!OK_INPUT.test(v) || !OK_INPUT.test(p)) return;
+      details.push({ voterID: v, choice: p });
+      counts[p] = (counts[p] || 0) + 1;
+    });
+    if (details.length !== receipts.length)
+      return send(res, 200, { ok: false, error: 'Kunci salah atau tidak bisa membuka suara.' });
+    let winner = null, best = -1, tie = false;
+    Object.keys(counts).sort().forEach((k) => {
+      if (counts[k] > best) { best = counts[k]; winner = k; tie = false; }
+      else if (counts[k] === best) { tie = true; }
+    });
+    return send(res, 200, { ok: true, turnout: tally.turnout, counted: details.length, counts, details, winner: tie ? null : winner, tie });
+  }
   return send(res, 404, { ok: false, error: 'endpoint tidak dikenal' });
 }
 
@@ -154,7 +189,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/api/status' || url.pathname === '/api/voter' || url.pathname === '/api/tally' ||
       url.pathname === '/api/register' || url.pathname === '/api/vote' ||
-      url.pathname === '/api/audit' || url.pathname === '/api/tamper') {
+      url.pathname === '/api/audit' || url.pathname === '/api/tamper' || url.pathname === '/api/open') {
     handleApi(req, res, url).catch((e) => send(res, 500, { ok: false, error: String(e) }));
     return;
   }

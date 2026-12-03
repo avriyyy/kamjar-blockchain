@@ -15,7 +15,8 @@
   .pane { display: none; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
   .pane.on { display: block; }
   label { display: block; margin: 10px 0 4px; font-weight: bold; }
-  input, select { padding: 8px; width: 100%; max-width: 340px; box-sizing: border-box; }
+  input, select, textarea { padding: 8px; width: 100%; max-width: 460px; box-sizing: border-box; }
+  textarea { font-family: monospace; font-size: .78em; }
   .act { margin-top: 12px; padding: 9px 18px; background: #1a73e8; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
   .act:disabled { background: #999; }
   pre { background: #f6f8fa; color: #1f2328; border: 1px solid #d0d7de; padding: 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin-top: 12px; min-height: 1.2em; }
@@ -71,6 +72,12 @@
   <h2>Hasil hitung</h2>
   <button class="act" id="t-go">Muat hasil</button>
   <pre id="t-out">Klik "Muat hasil" untuk melihat turnout + daftar resi.</pre>
+  <h2>Buka hasil terdekripsi</h2>
+  <div class="note">Hasil di atas hanya resi (tanpa isi suara). Tempel kunci privat pemilu untuk mendekripsi semua suara dan melihat pemenang.</div>
+  <label>Kunci privat pemilu (PEM)</label>
+  <textarea id="k-key" rows="4" placeholder="-----BEGIN PRIVATE KEY----- ..."></textarea><br>
+  <button class="act" id="k-go">Buka hasil</button>
+  <pre id="k-out">Tempel kunci privat lalu klik "Buka hasil".</pre>
 </div>
 
 <div class="pane" id="auditor">
@@ -109,7 +116,9 @@ ID yang sudah memilih pasti ditolak; ID yang belum terdaftar harus didaftarkan d
 Saat mencoblos, pilihan dienkripsi, disimpan ke IPFS, lalu resinya dicatat di rantai setelah disahkan 3 organisasi (sekitar 1 menit). Sekali tercatat tidak bisa diubah.`,
 panitia: `ID harus baru dan belum dipakai. Cek dulu status ID di bawah sebelum mendaftarkan. ID dan nama hanya boleh huruf, angka, spasi, titik, atau strip.
 
-Alurnya: daftarkan di sini, coblos di tab Pemilih, lalu lihat hasilnya di Muat hasil.`,
+Alurnya: daftarkan di sini, coblos di tab Pemilih, lalu lihat hasilnya di Muat hasil.
+
+Hasil hitung ada dua: publik (tanpa kunci: hanya turnout + resi, isi suara tetap rahasia) dan terdekripsi (tempel kunci privat pemilu: terlihat perolehan tiap kandidat + pemenang). Kunci privat dibagikan setelah voting ditutup, dari berkas kunci-privat-pemilu.txt.`,
 auditor: `Audit hanya untuk pemilih yang sudah mencoblos. Isinya membandingkan hash di rantai dengan hash berkas IPFS tanpa membuka isi suara.
 
 Simulasi ubahan menyalin data ke /tmp lalu mengubah 1 byte salinannya (data asli tidak disentuh). Hash salinan yang diubah pasti beda total dari hash rantai.`,
@@ -211,6 +220,23 @@ document.getElementById('c-go').onclick = async (e) => {
         (r.receipt.voted ? 'SUDAH memilih.' : 'BELUM memilih (bisa dipakai).');
   } catch (err) { document.getElementById('c-out').textContent = netErr(err); }
   busy(e.target, 'c-out', false);
+};
+
+document.getElementById('k-go').onclick = async (e) => {
+  const key = document.getElementById('k-key').value.trim();
+  if (!key) { document.getElementById('k-out').textContent = 'Tempel dulu kunci privat pemilu.'; return; }
+  busy(e.target, 'k-out', true);
+  try {
+    const r = await post('/api/open', { privateKey: key }, 150000);
+    if (!r.ok) { document.getElementById('k-out').textContent = 'GAGAL: ' + r.error; return; }
+    const lines = Object.keys(r.counts).sort().map((k) => `${k}: ${r.counts[k]} suara`);
+    document.getElementById('k-out').textContent =
+      `Turnout: ${r.counted} suara terbuka dari ${r.turnout} resi\n` +
+      lines.join('\n') + '\n' +
+      (r.tie ? 'Hasil SERI.' : `Pemenang: ${r.winner}.`) +
+      '\n\nRincian:\n' + r.details.map((x) => `${x.voterID} -> ${x.choice}`).join('\n');
+  } catch (err) { document.getElementById('k-out').textContent = netErr(err); }
+  busy(e.target, 'k-out', false);
 };
 
 document.getElementById('t-go').onclick = async (e) => {
