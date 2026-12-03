@@ -103,7 +103,7 @@ docker pull node:20.20.2-bookworm-slim && docker run --rm -v /home/ubuntu/fab/bl
 python3 - <<'PY'
 import os
 root = "/home/ubuntu/fab/blockchain"
-repls = {
+repls = [
     ("GANTI_DENGAN_IP_VM1", "43.173.29.141"),
     ("GANTI_DENGAN_IP_VM2", "43.134.86.180"),
     ("GANTI_DENGAN_IP_VM3", "43.173.53.194"),

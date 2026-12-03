@@ -7,7 +7,7 @@ Organizations:
   - &OrgA
     Name: OrgA
     ID: OrgA
-    MSPDir: ../crypto-config/peerOrganizations/orga.com/msp
+    MSPDir: ./crypto-config/peerOrganizations/orga.com/msp
     Policies:
       Readers:
         Type: Signature
@@ -28,7 +28,7 @@ Organizations:
   - &OrgB
     Name: OrgB
     ID: OrgB
-    MSPDir: ../crypto-config/peerOrganizations/orgb.com/msp
+    MSPDir: ./crypto-config/peerOrganizations/orgb.com/msp
     Policies:
       Readers:
         Type: Signature
@@ -49,7 +49,7 @@ Organizations:
   - &OrgC
     Name: OrgC
     ID: OrgC
-    MSPDir: ../crypto-config/peerOrganizations/orgc.com/msp
+    MSPDir: ./crypto-config/peerOrganizations/orgc.com/msp
     Policies:
       Readers:
         Type: Signature
@@ -70,7 +70,7 @@ Organizations:
   - &OrgOrderer
     Name: OrgOrderer
     ID: OrdererMSP
-    MSPDir: ../crypto-config/ordererOrganizations/orgorderer.com/msp
+    MSPDir: ./crypto-config/ordererOrganizations/orgorderer.com/msp
     Policies:
       Readers:
         Type: Signature
@@ -128,16 +128,16 @@ Orderer: &OrdererDefaults
     Consenters:
       - Host: orderer1.orgorderer.com
         Port: 7050
-        ClientTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
-        ServerTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
+        ClientTLSCert: ./crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
+        ServerTLSCert: ./crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer1.orgorderer.com/tls/server.crt
       - Host: orderer2.orgorderer.com
         Port: 8050
-        ClientTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls/server.crt
-        ServerTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls/server.crt
+        ClientTLSCert: ./crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls/server.crt
+        ServerTLSCert: ./crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer2.orgorderer.com/tls/server.crt
       - Host: orderer3.orgorderer.com
         Port: 9050
-        ClientTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls/server.crt
-        ServerTLSCert: ../crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls/server.crt
+        ClientTLSCert: ./crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls/server.crt
+        ServerTLSCert: ./crypto-config/ordererOrganizations/orgorderer.com/orderers/orderer3.orgorderer.com/tls/server.crt
     Options:
       TickInterval: 500ms
       ElectionTick: 10
