@@ -10,6 +10,9 @@ x-extra-hosts: &extra-hosts
   - "peer1.orgc.com:43.173.53.194"
   - "peer2.orgc.com:43.173.53.194"
   - "peer3.orgc.com:43.173.53.194"
+  - "orderer1.orgorderer.com:43.173.53.194"
+  - "orderer2.orgorderer.com:43.173.53.194"
+  - "orderer3.orgorderer.com:43.173.53.194"
 
 services:
   explorer-db:
