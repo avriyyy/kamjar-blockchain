@@ -52,7 +52,7 @@
   <select id="v-cand"><option value="" selected>Pilih kandidat...</option><option>kandidat-a</option><option>kandidat-b</option><option>kandidat-c</option></select><br>
   <button class="act" id="v-go">Coblos</button>
   <pre id="v-out">Pilihan dienkripsi (RSA-2048) -&gt; disimpan ke IPFS -&gt; resi (CID+hash) dicatat di rantai.</pre>
-  <div class="note">Mencoblos butuh 1-4 menit (pengesahan 3 org). VOTER7 boleh untuk latihan, VOTER8 dicadangkan untuk demo live.</div>
+  <div class="note">Mencoblos butuh 1-4 menit (pengesahan 3 org). Cek status ID di tab Panitia; VOTER8 dicadangkan untuk demo live.</div>
 </div>
 
 <div class="pane" id="panitia">
@@ -63,6 +63,11 @@
   <input id="r-name" placeholder="cth: Budi Coba"><br>
   <button class="act" id="r-go">Daftarkan</button>
   <pre id="r-out">Hasil pendaftaran tampil di sini.</pre>
+  <h2>Cek status ID</h2>
+  <label>ID Pemilih</label>
+  <input id="c-id" placeholder="cth: VOTER8"><br>
+  <button class="act" id="c-go">Cek status</button>
+  <pre id="c-out">Terdaftar atau belum, sudah memilih atau belum.</pre>
   <h2>Hasil hitung</h2>
   <button class="act" id="t-go">Muat hasil</button>
   <pre id="t-out">Klik "Muat hasil" untuk melihat turnout + daftar resi.</pre>
@@ -99,10 +104,10 @@
 const INFO = {
 pemilih: `Yang bisa mencoblos hanya ID yang sudah terdaftar dan belum memilih.
 
-VOTER1-VOTER6 sudah mencoblos (dipakai lagi pasti ditolak). VOTER7 dan VOTER8 belum memilih (VOTER8 dicadangkan untuk demo live). ID yang belum terdaftar harus didaftarkan dulu di tab Panitia.
+ID yang sudah memilih pasti ditolak; ID yang belum terdaftar harus didaftarkan dulu di tab Panitia. Tidak hafal status sebuah ID? Cek di tab Panitia (Cek status ID). Contoh ID abstain: VOTER7 dan VOTER8 (VOTER8 dicadangkan untuk demo live).
 
 Saat mencoblos, pilihan dienkripsi, disimpan ke IPFS, lalu resinya dicatat di rantai setelah disahkan 3 organisasi (sekitar 1 menit). Sekali tercatat tidak bisa diubah.`,
-panitia: `ID harus baru dan belum dipakai: VOTER1-VOTER8 sudah terdaftar. ID dan nama hanya boleh huruf, angka, spasi, titik, atau strip.
+panitia: `ID harus baru dan belum dipakai. Cek dulu status ID di bawah sebelum mendaftarkan. ID dan nama hanya boleh huruf, angka, spasi, titik, atau strip.
 
 Alurnya: daftarkan di sini, coblos di tab Pemilih, lalu lihat hasilnya di Muat hasil.`,
 auditor: `Audit hanya untuk pemilih yang sudah mencoblos. Isinya membandingkan hash di rantai dengan hash berkas IPFS tanpa membuka isi suara.
@@ -126,7 +131,7 @@ document.addEventListener('keydown', (e) => {
 });
 function friendly(msg) {
   msg = String(msg || '');
-  if (/already voted/.test(msg)) return 'DITOLAK: ID ini sudah mencoblos. Tiap pemilih hanya boleh 1 suara. Coba ID lain yang belum memilih (mis. VOTER5).';
+  if (/already voted/.test(msg)) return 'DITOLAK: ID ini sudah mencoblos. Tiap pemilih hanya boleh 1 suara. Cari ID yang belum memilih lewat Cek status ID di tab Panitia.';
   if (/not registered/.test(msg)) return 'DITOLAK: ID belum terdaftar. Daftarkan dulu di tab Panitia, lalu coblos lagi di sini.';
   if (/already registered/.test(msg)) return 'DITOLAK: ID ini sudah terdaftar. Pakai ID baru yang belum dipakai.';
   if (/not found/.test(msg)) return 'ID tidak ditemukan di rantai. Periksa penulisan ID, atau daftarkan dulu di tab Panitia.';
@@ -193,6 +198,19 @@ document.getElementById('r-go').onclick = async (e) => {
     document.getElementById('r-out').textContent = r.ok ? r.message : friendly(r.error);
   } catch (err) { document.getElementById('r-out').textContent = netErr(err); }
   busy(e.target, 'r-out', false);
+};
+
+document.getElementById('c-go').onclick = async (e) => {
+  const vid = document.getElementById('c-id').value.trim();
+  if (!vid) { document.getElementById('c-out').textContent = 'Isi dulu ID.'; return; }
+  busy(e.target, 'c-out', true);
+  try {
+    const r = await get('/api/voter?id=' + encodeURIComponent(vid));
+    document.getElementById('c-out').textContent = !r.ok ? friendly(r.error)
+      : `${r.receipt.voterID} (${r.receipt.name || '-'}) terdaftar, ` +
+        (r.receipt.voted ? 'SUDAH memilih.' : 'BELUM memilih (bisa dipakai).');
+  } catch (err) { document.getElementById('c-out').textContent = netErr(err); }
+  busy(e.target, 'c-out', false);
 };
 
 document.getElementById('t-go').onclick = async (e) => {
