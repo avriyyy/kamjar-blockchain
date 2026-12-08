@@ -147,7 +147,7 @@ async function handleApi(req, res, url) {
     const sums = t.out.match(/^[0-9a-f]{64}/gm) || [];
     return send(res, 200, { ok: true, voted: true, chainHash: receipt.hash, asliHash: sums[0] || '', ubahHash: sums[1] || '' });
   }
-  // POST /api/open {privateKey} -> dekripsi semua suara + pemenang
+  // POST /api/open {privateKey} -> dekripsi semua coblosan + pemenang
   if (req.method === 'POST' && url.pathname === '/api/open') {
     const b = await readBody(req).catch(() => null);
     const key = b && b.privateKey;
@@ -174,7 +174,7 @@ async function handleApi(req, res, url) {
       counts[p] = (counts[p] || 0) + 1;
     });
     if (details.length !== receipts.length)
-      return send(res, 200, { ok: false, error: 'Kunci salah atau tidak bisa membuka suara.' });
+      return send(res, 200, { ok: false, error: 'Kunci salah atau tidak bisa membuka coblosan.' });
     let winner = null, best = -1, tie = false;
     Object.keys(counts).sort().forEach((k) => {
       if (counts[k] > best) { best = counts[k]; winner = k; tie = false; }

@@ -73,7 +73,7 @@
   <button class="act" id="t-go">Muat hasil</button>
   <pre id="t-out">Klik "Muat hasil" untuk melihat turnout + daftar resi.</pre>
   <h2>Buka hasil terdekripsi</h2>
-  <div class="note">Hasil di atas hanya resi (tanpa isi suara). Tempel kunci privat pemilu untuk mendekripsi semua suara dan melihat pemenang.</div>
+  <div class="note">Hasil di atas hanya resi (isi coblosan tetap rahasia). Tempel kunci privat pemilu untuk mendekripsi semua coblosan dan melihat pemenang.</div>
   <label>Kunci privat pemilu (PEM)</label>
   <textarea id="k-key" rows="4" placeholder="-----BEGIN PRIVATE KEY----- ..."></textarea><br>
   <button class="act" id="k-go">Buka hasil</button>
@@ -87,7 +87,7 @@
   <button class="act" id="a-go">Audit</button>
   <pre id="a-out">Membandingkan hash di rantai dengan hash berkas IPFS (tanpa dekripsi).</pre>
   <h2>Simulasi ubahan 1 byte</h2>
-  <div class="note">Menyalin data suara ke /tmp, mengubah 1 byte salinannya, lalu membandingkan hash. Data asli tidak disentuh.</div>
+  <div class="note">Menyalin data coblosan ke /tmp, mengubah 1 byte salinannya, lalu membandingkan hash. Data asli tidak disentuh.</div>
   <button class="act" id="u-go">Jalankan simulasi</button>
   <pre id="u-out">Klik "Jalankan simulasi" untuk membandingkan hash salinan asli vs salinan ubahan.</pre>
 </div>
@@ -118,8 +118,8 @@ panitia: `ID harus baru dan belum dipakai. Cek dulu status ID di bawah sebelum m
 
 Alurnya: daftarkan di sini, coblos di tab Pemilih, lalu lihat hasilnya di Muat hasil.
 
-Hasil hitung ada dua: publik (tanpa kunci: hanya turnout + resi, isi suara tetap rahasia) dan terdekripsi (tempel kunci privat pemilu: terlihat perolehan tiap kandidat + pemenang). Kunci privat dibagikan setelah voting ditutup, dari berkas kunci-privat-pemilu.txt.`,
-auditor: `Audit hanya untuk pemilih yang sudah mencoblos. Isinya membandingkan hash di rantai dengan hash berkas IPFS tanpa membuka isi suara.
+Hasil hitung ada dua: publik (tanpa kunci: hanya turnout + resi, isi coblosan tetap rahasia) dan terdekripsi (tempel kunci privat pemilu: terlihat perolehan tiap kandidat + pemenang). Kunci privat dibagikan setelah voting ditutup, dari berkas kunci-privat-pemilu.txt.`,
+auditor: `Audit hanya untuk pemilih yang sudah mencoblos. Isinya membandingkan hash di rantai dengan hash berkas IPFS tanpa mendekripsi apa pun.
 
 Simulasi ubahan menyalin data ke /tmp lalu mengubah 1 byte salinannya (data asli tidak disentuh). Hash salinan yang diubah pasti beda total dari hash rantai.`,
 pantau: `Menampilkan tinggi dan hash blok terakhir dari tiap organisasi. Kalau hash ketiganya sama persis, seluruh jaringan memegang ledger yang identik.
@@ -140,7 +140,7 @@ document.addEventListener('keydown', (e) => {
 });
 function friendly(msg) {
   msg = String(msg || '');
-  if (/already voted/.test(msg)) return 'DITOLAK: ID ini sudah mencoblos. Tiap pemilih hanya boleh 1 suara. Cari ID yang belum memilih lewat Cek status ID di tab Panitia.';
+  if (/already voted/.test(msg)) return 'DITOLAK: ID ini sudah mencoblos. Tiap pemilih hanya boleh mencoblos 1 kali. Cari ID yang belum memilih lewat Cek status ID di tab Panitia.';
   if (/not registered/.test(msg)) return 'DITOLAK: ID belum terdaftar. Daftarkan dulu di tab Panitia, lalu coblos lagi di sini.';
   if (/already registered/.test(msg)) return 'DITOLAK: ID ini sudah terdaftar. Pakai ID baru yang belum dipakai.';
   if (/not found/.test(msg)) return 'ID tidak ditemukan di rantai. Periksa penulisan ID, atau daftarkan dulu di tab Panitia.';
@@ -229,9 +229,9 @@ document.getElementById('k-go').onclick = async (e) => {
   try {
     const r = await post('/api/open', { privateKey: key }, 150000);
     if (!r.ok) { document.getElementById('k-out').textContent = 'GAGAL: ' + r.error; return; }
-    const lines = Object.keys(r.counts).sort().map((k) => `${k}: ${r.counts[k]} suara`);
+    const lines = Object.keys(r.counts).sort().map((k) => `${k}: ${r.counts[k]} pemilih`);
     document.getElementById('k-out').textContent =
-      `Turnout: ${r.counted} suara terbuka dari ${r.turnout} resi\n` +
+      `Turnout: ${r.counted} coblosan terbuka dari ${r.turnout} resi\n` +
       lines.join('\n') + '\n' +
       (r.tie ? 'Hasil SERI.' : `Pemenang: ${r.winner}.`) +
       '\n\nRincian:\n' + r.details.map((x) => `${x.voterID} -> ${x.choice}`).join('\n');
