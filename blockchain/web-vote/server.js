@@ -117,21 +117,27 @@ async function handleApi(req, res, url) {
       `'{"choice":"${b64}"}' 2>&1`, 240000);
     const rej = inv.out.match(/already voted|not registered/);
     if (rej) return send(res, 200, { ok: false, error: rej[0] });
-    // VALID atau meragukan: verifikasi resi di rantai sebelum menjawab.
-    const rc = await sh(`voter_pub ${q(b.voterID)}`);
-    try {
-      const receipt = extractJson(rc.stdout);
-      if (receipt.voted === true && receipt.cid === cid && receipt.hash === hash)
-        return send(res, 200, { ok: true, cid, hash, receipt });
-    } catch (e) { return send(res, 200, { ok: false, error: `ID ${b.voterID} tidak terdaftar dan coblosan tidak tercatat.` }); }
-    // Gagal dan tidak cocok resi: laporkan berbasis status rantai.
-    const st = await sh(`voter_pub ${q(b.voterID)}`);
-    try {
-      const rec = extractJson(st.stdout);
-      return send(res, 200, { ok: false, error: rec.voted
-        ? 'ID ini sudah memilih. Coblosan baru tidak tercatat.'
-        : 'ID sudah terdaftar tetapi coblosan tidak tercatat. Coba lagi.' });
-    } catch (e) { return send(res, 200, { ok: false, error: `ID ${b.voterID} tidak terdaftar dan coblosan tidak tercatat.` }); }
+    // Tidak ada penolakan tegas: komit bisa telat, polling resi
+    // berkali-kali sebelum menjawab (false-negative dilarang).
+    let rec = null;
+    for (let i = 0; i < 5; i++) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 20000));
+      const rc = await sh(`voter_pub ${q(b.voterID)}`);
+      try {
+        const cur = extractJson(rc.stdout);
+        if (cur.voted === true && cur.cid === cid && cur.hash === hash)
+          return send(res, 200, { ok: true, cid, hash, receipt: cur });
+        rec = cur;
+        if (cur.voted === true) break; // sudah memilih sebelumnya -> bukan vote ini
+      } catch (e) {
+        if (/not found/i.test(rc.stdout + ' ' + rc.stderr)) break;
+      }
+    }
+    if (rec && rec.voted === true)
+      return send(res, 200, { ok: false, error: 'ID ini sudah memilih. Coblosan baru tidak tercatat.' });
+    if (rec)
+      return send(res, 200, { ok: false, error: 'ID sudah terdaftar tetapi coblosan tidak tercatat. Coba lagi.' });
+    return send(res, 200, { ok: false, error: `ID ${b.voterID} tidak terdaftar dan coblosan tidak tercatat.` });
   }
   // POST /api/audit {voterID} -> cocokkan hash rantai vs IPFS
   if (req.method === 'POST' && url.pathname === '/api/audit') {

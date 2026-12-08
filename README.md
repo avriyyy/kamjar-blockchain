@@ -61,22 +61,22 @@ hash-nya bertaut; tab TRANSACTIONS menampilkan transaksi evote.
 ## DEMO 2 - PENGGUNAAN: MENCOBLOS LANGSUNG
 
 Tujuan: memakai sistem seperti pemilih asli. Pakai salah satu ID yang
-masih abstain (belum memilih); contoh di bawah memakai VOTER8 (Dedi).
+masih abstain (belum memilih); contoh di bawah memakai VOTER13 (Eko).
 Perintahnya sama untuk ID abstain mana pun.
 
 2a. Daftarkan pemilih sudah dilakukan saat setup; cek status ID abstain pilihanmu:
 
-Cara web: tab Panitia di aplikasi -> Cek status ID -> isi VOTER8.
+Cara web: tab Panitia di aplikasi -> Cek status ID -> isi VOTER13.
 
-> "VOTER8 (Dedi) terdaftar, BELUM memilih (bisa dipakai)."
+> "VOTER13 (Eko) terdaftar, BELUM memilih (bisa dipakai)."
 
 Cara terminal:
 
 ```bash
-voter_pub VOTER8
+voter_pub VOTER13
 ```
 
-> {"voterID":"VOTER8",...,"voted":false} (belum memilih, abstain)
+> {"voterID":"VOTER13",...,"voted":false} (belum memilih, abstain)
 
 2b. Enkripsi pilihan memakai kunci PUBLIK pemilu, simpan ke IPFS, hitung hash:
 
@@ -94,7 +94,7 @@ echo "CID=$CID HASH=$HASH"
 2c. Coblos (di-endorse 3 org sesuai policy AND):
 
 ```bash
-invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER8\", \"${CID}\", \"${HASH}\"]}" \
+invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER13\", \"${CID}\", \"${HASH}\"]}" \
   "{\"choice\":\"${B64}\"}"
 ```
 
@@ -102,16 +102,16 @@ invoke3 "{\"function\":\"CastVote\",\"Args\":[\"VOTER8\", \"${CID}\", \"${HASH}\
 
 2d. Cek resi + hitung suara:
 
-Cara web: Cek status ID -> isi VOTER8; lalu Muat hasil.
+Cara web: Cek status ID -> isi VOTER13; lalu Muat hasil.
 
 Cara terminal:
 
 ```bash
-voter_pub VOTER8
+voter_pub VOTER13
 query_at orga 1 '{"function":"GetResult","Args":[]}'
 ```
 
-> Resi VOTER8 voted:true; turnout bertambah 1.
+> Resi VOTER13 voted:true; turnout bertambah 1.
 
 ![Alur resi dan dekripsi (contoh VOTER1, langkah yang sama untuk ID abstain mana pun)](docs/img/p2-8-uji1.png)
 
@@ -223,6 +223,6 @@ base64 -d /tmp/v.bin | openssl pkeyutl -decrypt -inkey /tmp/salah.pem | head -c 
 ## SARAN URUTAN MENCOBA
 
 1. Buka: masalah pemilu digital + arsitektur 3 org di 3 VPS.
-2. Demo 1-2: sistem hidup, coblos ID abstain live (mis. VOTER8), resi + tally.
+2. Demo 1-2: sistem hidup, coblos ID abstain live (mis. VOTER13), resi + tally.
 3. Demo 3-4: tolak coblos ganda, hash identik, audit cocok, simulasi ubahan.
 4. Demo 5: Grafana/Explorer sebagai bukti berjalan + kesimpulan.

@@ -53,7 +53,7 @@
   <select id="v-cand"><option value="" selected>Pilih kandidat...</option><option>kandidat-a</option><option>kandidat-b</option><option>kandidat-c</option></select><br>
   <button class="act" id="v-go">Coblos</button>
   <pre id="v-out">Pilihan dienkripsi (RSA-2048) -&gt; disimpan ke IPFS -&gt; resi (CID+hash) dicatat di rantai.</pre>
-  <div class="note">Mencoblos butuh 1-4 menit (pengesahan 3 org). Cek status ID di tab Panitia; VOTER8 dicadangkan untuk demo live.</div>
+  <div class="note">Mencoblos butuh 1-4 menit (pengesahan 3 org). Cek status ID di tab Panitia; satu ID abstain dicadangkan untuk demo live.</div>
 </div>
 
 <div class="pane" id="panitia">
@@ -111,7 +111,7 @@
 const INFO = {
 pemilih: `Yang bisa mencoblos hanya ID yang sudah terdaftar dan belum memilih.
 
-ID yang sudah memilih pasti ditolak; ID yang belum terdaftar harus didaftarkan dulu di tab Panitia. Tidak hafal status sebuah ID? Cek di tab Panitia (Cek status ID). Contoh ID abstain: VOTER7 dan VOTER8 (VOTER8 dicadangkan untuk demo live).
+ID yang sudah memilih pasti ditolak; ID yang belum terdaftar harus didaftarkan dulu di tab Panitia. Tidak hafal status sebuah ID? Cek di tab Panitia (Cek status ID). Contoh ID abstain saat panduan ditulis: VOTER13 (dicadangkan untuk demo live); verifikasi via Cek status ID karena status bisa berubah.
 
 Saat mencoblos, pilihan dienkripsi, disimpan ke IPFS, lalu resinya dicatat di rantai setelah disahkan 3 organisasi (sekitar 1 menit). Sekali tercatat tidak bisa diubah.`,
 panitia: `ID harus baru dan belum dipakai. Cek dulu status ID di bawah sebelum mendaftarkan. ID dan nama hanya boleh huruf, angka, spasi, titik, atau strip.
@@ -189,7 +189,7 @@ document.getElementById('v-go').onclick = async (e) => {
   if (!cand) { document.getElementById('v-out').textContent = 'Pilih dulu kandidatnya.'; return; }
   busy(e.target, 'v-out', true);
   try {
-    const r = await post('/api/vote', { voterID: vid, candidate: cand }, 260000);
+    const r = await post('/api/vote', { voterID: vid, candidate: cand }, 400000);
     document.getElementById('v-out').textContent = r.ok
       ? `BERHASIL - disahkan OrgA+OrgB+OrgC\nCID : ${r.cid}\nhash: ${r.hash}\nresi: ${JSON.stringify(r.receipt)}`
       : friendly(r.error);
@@ -203,7 +203,7 @@ document.getElementById('r-go').onclick = async (e) => {
   if (!vid || !name) { document.getElementById('r-out').textContent = 'Isi dulu ID dan nama.'; return; }
   busy(e.target, 'r-out', true);
   try {
-    const r = await post('/api/register', { voterID: vid, name: name }, 260000);
+    const r = await post('/api/register', { voterID: vid, name: name }, 400000);
     document.getElementById('r-out').textContent = r.ok ? r.message : friendly(r.error);
   } catch (err) { document.getElementById('r-out').textContent = netErr(err); }
   busy(e.target, 'r-out', false);
