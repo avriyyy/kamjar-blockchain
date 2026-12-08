@@ -88,7 +88,7 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
     if (/already registered/.test(r.out))
       return send(res, 200, { ok: false, error: 'voter already registered' });
-    // Output meragukan: komit bisa telat, polling status rantai
+    // Output meragukan: komit bisa telat, polling status chain
     // berkali-kali sebelum menjawab (false-negative dilarang).
     let rec = null;
     for (let i = 0; i < 5; i++) {
@@ -100,7 +100,7 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
     if (rec)
       return send(res, 200, { ok: false, error: `ID ${b.voterID} sudah terdaftar${rec.voted ? ' dan sudah memilih' : ''}.` });
-    return send(res, 200, { ok: false, error: `Pendaftaran ${b.voterID} tidak tercatat di rantai. Coba lagi.` });
+    return send(res, 200, { ok: false, error: `Pendaftaran ${b.voterID} tidak tercatat di chain. Coba lagi.` });
   }
   // POST /api/vote {voterID,candidate} -> enkripsi->IPFS->hash->coblos->resi
   if (req.method === 'POST' && url.pathname === '/api/vote') {
@@ -139,7 +139,7 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: false, error: 'ID sudah terdaftar tetapi coblosan tidak tercatat. Coba lagi.' });
     return send(res, 200, { ok: false, error: `ID ${b.voterID} tidak terdaftar dan coblosan tidak tercatat.` });
   }
-  // POST /api/audit {voterID} -> cocokkan hash rantai vs IPFS
+  // POST /api/audit {voterID} -> cocokkan hash chain vs IPFS
   if (req.method === 'POST' && url.pathname === '/api/audit') {
     const b = await readBody(req).catch(() => null);
     if (!b || !valid(b.voterID)) return send(res, 400, { ok: false, error: 'ID pemilih tidak valid' });
@@ -147,7 +147,7 @@ async function handleApi(req, res, url) {
     let receipt = null;
     try { receipt = extractJson(rc.stdout); } catch (e) { return send(res, 200, { ok: false, error: lastLine(rc.out) }); }
     if (!receipt.voted) return send(res, 200, { ok: true, voted: false, message: `${b.voterID} belum memilih` });
-    if (!OK_CID.test(receipt.cid || '')) return send(res, 200, { ok: false, error: 'CID di rantai tidak valid' });
+    if (!OK_CID.test(receipt.cid || '')) return send(res, 200, { ok: false, error: 'CID di chain tidak valid' });
     const got = await sh(`sudo -n docker exec ipfs ipfs cat ${q(receipt.cid)} | sha256sum | cut -d' ' -f1`);
     const ipfsHash = got.out.trim().split(/\s+/)[0];
     return send(res, 200, { ok: true, voted: true, chainHash: receipt.hash, ipfsHash, match: ipfsHash === receipt.hash });

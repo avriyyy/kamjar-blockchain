@@ -53,7 +53,7 @@ for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
 > Semua height sama (bertambah seiring tiap transaksi di bawah).
 
 1c. Buka Explorer: dasbor menampilkan jumlah blok, transaksi, 9 node,
-1 chaincode; tab BLOCKS menampilkan rantai blok votechannel yang
+1 chaincode; tab BLOCKS menampilkan chain blok votechannel yang
 hash-nya bertaut; tab TRANSACTIONS menampilkan transaksi evote.
 
 ![Dasbor Explorer](docs/img/explorer.png)
@@ -89,7 +89,7 @@ echo "CID=$CID HASH=$HASH"
 ```
 
 > CID baru (Qm...) dan hash 64 hex tercetak. Tunjukkan: yang akan
-> masuk rantai HANYA resi ini, bukan pilihan asli.
+> masuk chain HANYA resi ini, bukan pilihan asli.
 
 2c. Coblos (di-endorse 3 org sesuai policy AND):
 
@@ -166,7 +166,7 @@ for O in orga orgb orgc; do setGlobals $O 1 >/dev/null && echo -n "$O: " \
 
 Cara web: tab Auditor di aplikasi -> isi VOTER1 -> Audit.
 
-> Hash rantai dan hash IPFS tercetak SAMA (COCOK).
+> Hash chain dan hash IPFS tercetak SAMA (COCOK).
 
 Cara terminal:
 
@@ -191,10 +191,10 @@ Cara terminal (memakai $CID/$HASH dari 4b terminal):
 ```bash
 sudo docker exec ipfs ipfs cat "$CID" > /tmp/asli.b64
 cp /tmp/asli.b64 /tmp/ubah.b64 && printf X >> /tmp/ubah.b64
-sha256sum /tmp/asli.b64 /tmp/ubah.b64; echo "hash rantai: $HASH"
+sha256sum /tmp/asli.b64 /tmp/ubah.b64; echo "hash chain: $HASH"
 ```
 
-> Hash salinan asli cocok dengan rantai; hash salinan ubahan
+> Hash salinan asli cocok dengan chain; hash salinan ubahan
 > BERBEDA TOTAL. Inilah cara sistem mendeteksi perubahan data.
 
 4d. Bonus - kunci salah tidak bisa membuka suara (VOTER1):

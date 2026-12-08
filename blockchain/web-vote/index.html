@@ -52,7 +52,7 @@
   <label>Kandidat</label>
   <select id="v-cand"><option value="" selected>Pilih kandidat...</option><option>kandidat-a</option><option>kandidat-b</option><option>kandidat-c</option></select><br>
   <button class="act" id="v-go">Coblos</button>
-  <pre id="v-out">Pilihan dienkripsi (RSA-2048) -&gt; disimpan ke IPFS -&gt; resi (CID+hash) dicatat di rantai.</pre>
+  <pre id="v-out">Pilihan dienkripsi (RSA-2048) -&gt; disimpan ke IPFS -&gt; resi (CID+hash) dicatat di chain.</pre>
   <div class="note">Mencoblos butuh 1-4 menit (pengesahan 3 org). Cek status ID di tab Panitia; satu ID abstain dicadangkan untuk demo live.</div>
 </div>
 
@@ -85,7 +85,7 @@
   <label>ID Pemilih</label>
   <input id="a-id" placeholder="cth: VOTER1">
   <button class="act" id="a-go">Audit</button>
-  <pre id="a-out">Membandingkan hash di rantai dengan hash berkas IPFS (tanpa dekripsi).</pre>
+  <pre id="a-out">Membandingkan hash di chain dengan hash berkas IPFS (tanpa dekripsi).</pre>
   <h2>Simulasi ubahan 1 byte</h2>
   <div class="note">Menyalin data coblosan ke /tmp, mengubah 1 byte salinannya, lalu membandingkan hash. Data asli tidak disentuh.</div>
   <button class="act" id="u-go">Jalankan simulasi</button>
@@ -113,15 +113,15 @@ pemilih: `Yang bisa mencoblos hanya ID yang sudah terdaftar dan belum memilih.
 
 ID yang sudah memilih pasti ditolak; ID yang belum terdaftar harus didaftarkan dulu di tab Panitia. Tidak hafal status sebuah ID? Cek di tab Panitia (Cek status ID). Contoh ID abstain saat panduan ditulis: VOTER13 (dicadangkan untuk demo live); verifikasi via Cek status ID karena status bisa berubah.
 
-Saat mencoblos, pilihan dienkripsi, disimpan ke IPFS, lalu resinya dicatat di rantai setelah disahkan 3 organisasi (sekitar 1 menit). Sekali tercatat tidak bisa diubah.`,
+Saat mencoblos, pilihan dienkripsi, disimpan ke IPFS, lalu resinya dicatat di chain setelah disahkan 3 organisasi (sekitar 1 menit). Sekali tercatat tidak bisa diubah.`,
 panitia: `ID harus baru dan belum dipakai. Cek dulu status ID di bawah sebelum mendaftarkan. ID dan nama hanya boleh huruf, angka, spasi, titik, atau strip.
 
 Alurnya: daftarkan di sini, coblos di tab Pemilih, lalu lihat hasilnya di Muat hasil.
 
 Hasil hitung ada dua: publik (tanpa kunci: hanya turnout + resi, isi coblosan tetap rahasia) dan terdekripsi (tempel kunci privat pemilu: terlihat perolehan tiap kandidat + pemenang). Kunci privat dibagikan setelah voting ditutup, dari berkas kunci-privat-pemilu.txt.`,
-auditor: `Audit hanya untuk pemilih yang sudah mencoblos. Isinya membandingkan hash di rantai dengan hash berkas IPFS tanpa mendekripsi apa pun.
+auditor: `Audit hanya untuk pemilih yang sudah mencoblos. Isinya membandingkan hash di chain dengan hash berkas IPFS tanpa mendekripsi apa pun.
 
-Simulasi ubahan menyalin data ke /tmp lalu mengubah 1 byte salinannya (data asli tidak disentuh). Hash salinan yang diubah pasti beda total dari hash rantai.`,
+Simulasi ubahan menyalin data ke /tmp lalu mengubah 1 byte salinannya (data asli tidak disentuh). Hash salinan yang diubah pasti beda total dari hash chain.`,
 pantau: `Menampilkan tinggi dan hash blok terakhir dari tiap organisasi. Kalau hash ketiganya sama persis, seluruh jaringan memegang ledger yang identik.
 
 Tautan di bawah membuka dasbor pemantauan: Explorer, Grafana, Prometheus, IPFS.`
@@ -143,7 +143,7 @@ function friendly(msg) {
   if (/already voted/.test(msg)) return 'DITOLAK: ID ini sudah mencoblos. Tiap pemilih hanya boleh mencoblos 1 kali. Cari ID yang belum memilih lewat Cek status ID di tab Panitia.';
   if (/not registered/.test(msg)) return 'DITOLAK: ID belum terdaftar. Daftarkan dulu di tab Panitia, lalu coblos lagi di sini.';
   if (/already registered/.test(msg)) return 'DITOLAK: ID ini sudah terdaftar. Pakai ID baru yang belum dipakai.';
-  if (/not found/.test(msg)) return 'ID tidak ditemukan di rantai. Periksa penulisan ID, atau daftarkan dulu di tab Panitia.';
+  if (/not found/.test(msg)) return 'ID tidak ditemukan di chain. Periksa penulisan ID, atau daftarkan dulu di tab Panitia.';
   return msg;
 }
 
@@ -256,7 +256,7 @@ document.getElementById('a-go').onclick = async (e) => {
     const r = await post('/api/audit', { voterID: vid });
     document.getElementById('a-out').textContent = !r.ok ? friendly(r.error)
       : r.voted === false ? r.message
-      : `hash rantai: ${r.chainHash}\nhash IPFS : ${r.ipfsHash}\n=> ${r.match ? 'COCOK (data utuh)' : 'TIDAK COCOK (data berubah!)'}`;
+      : `hash chain: ${r.chainHash}\nhash IPFS : ${r.ipfsHash}\n=> ${r.match ? 'COCOK (data utuh)' : 'TIDAK COCOK (data berubah!)'}`;
   } catch (err) { document.getElementById('a-out').textContent = netErr(err); }
   busy(e.target, 'a-out', false);
 };
@@ -269,7 +269,7 @@ document.getElementById('u-go').onclick = async (e) => {
     const r = await post('/api/tamper', { voterID: vid });
     document.getElementById('u-out').textContent = !r.ok ? friendly(r.error)
       : r.voted === false ? r.message
-      : `hash rantai : ${r.chainHash}\nsalinan asli: ${r.asliHash} ${r.asliHash === r.chainHash ? '(COCOK)' : '(beda!)'}\nsalinan ubah: ${r.ubahHash} ${r.ubahHash === r.chainHash ? '(COCOK)' : '(BEDA TOTAL - ubahan terdeteksi)'}`;
+      : `hash chain : ${r.chainHash}\nsalinan asli: ${r.asliHash} ${r.asliHash === r.chainHash ? '(COCOK)' : '(beda!)'}\nsalinan ubah: ${r.ubahHash} ${r.ubahHash === r.chainHash ? '(COCOK)' : '(BEDA TOTAL - ubahan terdeteksi)'}`;
   } catch (err) { document.getElementById('u-out').textContent = netErr(err); }
   busy(e.target, 'u-out', false);
 };
