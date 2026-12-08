@@ -7,15 +7,15 @@ VM3 = 43.173.53.194 (pengawas + orderer).
 
 ## PERSIAPAN
 
-a. Buka 1 terminal SSH ke VM1 (atau pakai pane VPS yang sudah login).
-b. Masuk folder kerja dan muat helper (cukup sekali; JALANKAN Demo 1-4 BERURUTAN
+Buka 1 terminal SSH ke VM1 (atau pakai pane VPS yang sudah login).
+Masuk folder kerja dan muat helper (cukup sekali; JALANKAN Demo 1-4 BERURUTAN
 DALAM SATU sesi shell VM1 yang sama agar helper dan variabel tetap termuat):
 
 ```bash
 cd /home/ubuntu/fab/blockchain/tugas && . ../scripts/envVar.sh && . ./common.sh
 ```
 
-c. Antarmuka web (buka di browser, siapkan 5 tab):
+Siapkan 5 tab browser:
 
 - Aplikasi e-voting : http://43.173.29.141:8090/ (pemilih/panitia/
   auditor/pantau; tiap query di bawah ada dua cara: web atau terminal)
