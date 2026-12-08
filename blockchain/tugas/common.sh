@@ -11,6 +11,7 @@ ORGC_TLS="${CRYPTO}/peerOrganizations/orgc.com/peers/peer1.orgc.com/tls/ca.crt"
 # Invoke dengan endorsement 3 org (wajib oleh policy AND).
 invoke3() {
   local CTOR="$1" TRANSIENT="${2:-}" ORGA_NUM="${3:-1}"
+  setGlobals orga "${ORGA_NUM}" >/dev/null
   local ORGA_PORT=7051
   [ "${ORGA_NUM}" = 2 ] && ORGA_PORT=8051
   [ "${ORGA_NUM}" = 3 ] && ORGA_PORT=9051
