@@ -88,14 +88,19 @@ async function handleApi(req, res, url) {
       return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
     if (/already registered/.test(r.out))
       return send(res, 200, { ok: false, error: 'voter already registered' });
-    // Output meragukan: jawab dari status rantai (selalu ada nilainya).
-    const rc = await sh(`voter_pub ${q(b.voterID)}`);
-    try {
-      const rec = extractJson(rc.stdout);
-      if (rec.voted === false && rec.name === b.name)
-        return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
+    // Output meragukan: komit bisa telat, polling status rantai
+    // berkali-kali sebelum menjawab (false-negative dilarang).
+    let rec = null;
+    for (let i = 0; i < 5; i++) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 20000));
+      const rc = await sh(`voter_pub ${q(b.voterID)}`);
+      try { rec = extractJson(rc.stdout); break; } catch (e) { rec = null; }
+    }
+    if (rec && rec.voted === false && rec.name === b.name)
+      return send(res, 200, { ok: true, message: `${b.voterID} terdaftar (disahkan 3 org)` });
+    if (rec)
       return send(res, 200, { ok: false, error: `ID ${b.voterID} sudah terdaftar${rec.voted ? ' dan sudah memilih' : ''}.` });
-    } catch (e) { return send(res, 200, { ok: false, error: `Pendaftaran ${b.voterID} tidak tercatat di rantai. Coba lagi.` }); }
+    return send(res, 200, { ok: false, error: `Pendaftaran ${b.voterID} tidak tercatat di rantai. Coba lagi.` });
   }
   // POST /api/vote {voterID,candidate} -> enkripsi->IPFS->hash->coblos->resi
   if (req.method === 'POST' && url.pathname === '/api/vote') {
