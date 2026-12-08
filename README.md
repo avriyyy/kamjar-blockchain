@@ -22,7 +22,7 @@ c. Antarmuka web (buka di browser, siapkan 5 tab):
 - IPFS VM1/VM2/VM3 : http://43.173.29.141:5001/webui#/status (dst.)
 - Explorer : http://43.173.29.141:8080/ (masuk: exploreradmin / exploreradminpw)
 - Grafana : http://43.173.29.141:3000/ (masuk: admin / admin) -> dasbor Fabric Lab
-- Prometheus : http://43.173.29.141:9090/graph (query: up)
+- Prometheus : http://43.173.29.141:9090/targets (Status > Targets)
 
 ## DEMO 1 - MELIHAT SISTEM BERJALAN
 
